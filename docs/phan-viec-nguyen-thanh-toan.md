@@ -13,9 +13,14 @@ Repo ban đầu chưa có mã nghiệp vụ. Các lớp trong `catalog` và `com
 | Product → SellableItem → Beverage/Combo, mục 4.6.2 | Các entity `catalog`, `combo`; kế thừa chiến lược ánh xạ của Product |
 | Tiền VND, mục 5.5.3 | `Vnd`, `BeverageOrder.getTotal()` bắt đầu từ 0 VND |
 | Tránh trừ kho hai lần, mục 5.5.2 | `salespoint.inventory.disable-updates=true` |
+| FR-05, FR-06, UC-02, UC-07, BR-14 | `InventoryService`, `StockReceipt`, `StockReceiptRepository` |
+| BR-15, BR-17, NFR-04 | `StockDemand` cộng dồn và sắp xếp mã; `BeverageInventory.findForUpdate()` khóa bi quan |
+| BR-09, NFR-03 | `CurrentActor`, kiểm tra quyền trên service bằng Spring Security và tài khoản Salespoint còn hoạt động |
 
 `BeverageOrder` kế thừa `Order` để sửa tổng VND theo chính phương án ở mục 5.5.3. Khi tạo đơn dùng `cart.addItemsTo(new BeverageOrder(seller.getId()))` thay cho `cart.createOrderFor(...)`, vì phương thức sau luôn tạo lớp `Order` gốc. Vẫn dùng Cart, OrderLine và vòng đời của OrderManagement do Salespoint cung cấp.
 
 `ComboItem` được ánh xạ bằng `@ElementCollection` vào bảng `combo_item`, với khóa ngoại combo/đồ uống và ràng buộc duy nhất cặp `(combo_id, beverage_id)`. Đây là value object thuộc combo, không có vòng đời repository riêng.
 
 Kiểm chứng nền tảng: `SalespointMappingTest` khởi động Spring/JPA, lưu cây sản phẩm/combo và tính giỏ mẫu 2 combo + 1 Coca-Cola = 76.000 VND.
+
+`InventoryServiceTest` kiểm tra khởi tạo kho bằng 0, nhập hàng và người nhập từ phiên, số lượng không hợp lệ, rollback khi lưu phiếu lỗi, từ chối STAFF gọi trực tiếp service nhập kho. `InventoryService.initialize(beverage)` phải được gọi trong giao dịch tạo đồ uống của `CatalogService`; không tạo bản ghi kho cho combo.
