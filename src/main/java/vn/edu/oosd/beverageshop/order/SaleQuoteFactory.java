@@ -3,6 +3,7 @@ package vn.edu.oosd.beverageshop.order;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.order.Cart;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,23 @@ class SaleQuoteFactory {
     private final SellableItemCatalog catalog;
 
     SaleQuoteFactory(SellableItemCatalog catalog) { this.catalog = catalog; }
+
+    List<QuotedLine> offeredItems() {
+        var offered = new ArrayList<QuotedLine>();
+        for (SellableItem product : catalog.findAll()) {
+            try {
+                validate(product);
+            } catch (BusinessException unavailable) {
+                if ("PRODUCT_INACTIVE".equals(unavailable.getCode())) continue;
+                throw unavailable;
+            }
+            Cart single = new Cart();
+            single.addOrUpdateItem(product, 1);
+            offered.addAll(summarize(single).lines());
+        }
+        offered.sort(Comparator.comparing(QuotedLine::productName).thenComparing(QuotedLine::itemId));
+        return List.copyOf(offered);
+    }
 
     SellableItem current(ProductIdentifier id) {
         SellableItem item = catalog.findById(id)

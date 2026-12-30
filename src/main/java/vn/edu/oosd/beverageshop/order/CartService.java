@@ -1,5 +1,6 @@
 package vn.edu.oosd.beverageshop.order;
 
+import java.util.List;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.order.Cart;
 import org.salespointframework.order.CartItem;
@@ -45,8 +46,21 @@ public class CartService {
         return quotes.summarize(cart);
     }
 
+    /** Danh sách tối thiểu cho quầy bán hàng; quản trị/tìm kiếm danh mục nằm trong CatalogService của Tú. */
+    public List<QuotedLine> offeredItems() {
+        actor.seller();
+        return quotes.offeredItems();
+    }
+
     private void replace(Cart cart, ProductIdentifier id, int quantity) {
         var product = quotes.current(id);
+        // Kiểm tra toàn bộ định lượng trước khi sửa Cart thật, kể cả phép nhân/cộng dồn combo bị tràn int.
+        Cart candidate = new Cart();
+        for (var item : cart) {
+            if (!item.getProduct().getId().equals(id)) candidate.addOrUpdateItem(item.getProduct(), item.getQuantity());
+        }
+        candidate.addOrUpdateItem(product, quantity);
+        quotes.summarize(candidate);
         // Cart.addOrUpdateItem giữ tham chiếu Product cũ khi cộng dồn; thay dòng để cập nhật giá hiện tại.
         cart.stream().filter(item -> item.getProduct().getId().equals(id)).findFirst()
                 .ifPresent(item -> cart.removeItem(item.getId()));

@@ -46,6 +46,16 @@ class CartServiceTest {
     }
 
     @Test
+    void leavesCartUnchangedWhenComboDemandOverflows() {
+        Cart cart = new Cart();
+        service.add(cart, coke.getId(), 1);
+        assertThatExceptionOfType(ArithmeticException.class)
+                .isThrownBy(() -> service.add(cart, combo.getId(), Integer.MAX_VALUE));
+        assertThat(cart.size()).isEqualTo(1);
+        assertThat(cart.getQuantity(coke).getAmount()).isEqualByComparingTo("1");
+    }
+
+    @Test
     void aggregatesRetailAndComboDemandAndCalculatesServerTotal() {
         Cart cart = new Cart();
         service.add(cart, combo.getId(), 1);

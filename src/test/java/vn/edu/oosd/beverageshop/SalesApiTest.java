@@ -69,6 +69,20 @@ class SalesApiTest {
     }
 
     @Test
+    void listsSellableItemsAndExcludesCombosWithInactiveComponents() throws Exception {
+        mvc.perform(get("/api/sale-items")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.itemId == '%s')]".formatted(combo.getId())).isNotEmpty());
+        transactions.executeWithoutResult(status -> {
+            var updated = beverages.findById(coke.getId()).orElseThrow();
+            updated.setActive(false);
+            beverages.save(updated);
+        });
+        mvc.perform(get("/api/sale-items")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.itemId == '%s')]".formatted(combo.getId())).isEmpty())
+                .andExpect(jsonPath("$[?(@.itemId == '%s')]".formatted(coke.getId())).isEmpty());
+    }
+
+    @Test
     void completesSaleClearsCartAfterCommitAndKeepsNewCartOnReplay() throws Exception {
         var session = new MockHttpSession();
         add(session, combo.getId().toString(), 2);
@@ -190,6 +204,8 @@ class SalesApiTest {
         mvc.perform(post("/api/cart/items").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":\"" + id + "\",\"quantity\":" + quantity + "}"))
                 .andExpect(status().isOk());
+        mvc.perform(get("/api/cart").session(session))
+                .andExpect(jsonPath("$.lines[0].lineTotal").isNumber());
     }
 
     private String review(MockHttpSession session) throws Exception {

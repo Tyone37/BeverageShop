@@ -38,6 +38,9 @@ public class OrderController {
         synchronized (state) { return view(carts.summary(cart(state))); }
     }
 
+    @GetMapping("/sale-items")
+    public List<QuotedLine> offeredItems() { return carts.offeredItems(); }
+
     @PostMapping("/cart/items")
     public CartView add(@Valid @RequestBody AddItem input, HttpSession session) {
         SaleSession state = state(session);
