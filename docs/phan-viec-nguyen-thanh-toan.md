@@ -39,3 +39,22 @@ Kiểm chứng nền tảng: `SalespointMappingTest` khởi động Spring/JPA, 
 Lưu ý ánh xạ thực tế so với thiết kế logic: `SoldComponent` là `@ElementCollection` thuộc snapshot trong bảng `sold_component`, có khóa ngoại ghép và unique `(order_id,item_id,beverage_code)`. `UserAccount` và `OrderLine` của Salespoint 11 có constructor private nên các quan hệ tới chúng dùng EAGER; dùng LAZY sẽ lỗi khi Hibernate tạo runtime proxy. Quan hệ còn lại và tập thành phần vẫn tải lười, chuyển sang DTO trong giao dịch.
 
 `SalesApiTest` kiểm tra luồng HTTP từ thêm giỏ tới chốt đơn, giỏ sau commit/retry, nhận báo giá mới và xác nhận lại, kiểm soát MANAGER/STAFF, số lượng thập phân/âm/0/tràn int, CSRF, tách phiên/đổi người bán, giữ giỏ khi thiếu hàng, đăng nhập bằng mật khẩu Salespoint và tài khoản bị khóa trong phiên cũ. Các endpoint là đầu nối cho Thymeleaf, chưa phải giao diện web hoàn chỉnh của Nguyên.
+
+Profile `demo` và `DemoDataInitializer` dùng `DataInitializer` của Salespoint, chỉ phục vụ chạy thử độc lập phần Toàn trước khi tích hợp dữ liệu mẫu đầy đủ của Nguyên. Mật khẩu lấy từ môi trường, tạo bằng UserAccountManagement; không đặt mật khẩu sẵn trong mã. `DemoDataInitializerTest` kiểm chứng đăng nhập được và chạy lại không đặt lại tồn/nhân đôi mặt hàng. `/api/sale-items` cung cấp danh sách chọn món tối thiểu; không thay CRUD/tìm kiếm danh mục của Tú.
+
+Giới hạn phạm vi đã triển khai: OPEN/PAID là trạng thái trung gian trong giao dịch chốt đơn nguyên tử; chưa có luồng lưu/hủy đơn nháp riêng. H2 đã được dùng để kiểm thử JPA, rollback, tranh chấp và HTTP; profile MySQL có cấu hình/driver nhưng cần xác minh lại với CSDL và tài khoản của nhóm. Các chức năng FR-01–FR-04, FR-12, EX-02 cùng giao diện quản trị đầy đủ vẫn theo đúng phân công cho Tú/Nguyên.
+
+## Kết quả kiểm chứng
+
+Chạy `mvn -B -ntp clean verify` bằng JDK 25.0.4: **35 kiểm thử, 0 thất bại, 0 lỗi, 0 bỏ qua**, tạo thành công executable JAR.
+
+| Bộ kiểm thử | Số ca | Trọng tâm |
+| --- | ---: | --- |
+| SalespointMappingTest | 1 | JPA, cây kế thừa, tổng VND |
+| InventoryServiceTest | 5 | Kho, nhập hàng, quyền và rollback |
+| CartServiceTest | 5 | Giỏ, định lượng combo, đổi giá, tràn số không làm sửa giỏ |
+| CheckoutServiceTest | 13 | Chốt đơn, snapshot, rollback, idempotency và hai ca đồng thời |
+| SalesApiTest | 10 | HTTP, chọn món, CSRF, phân quyền, phiên, báo giá mới, đăng nhập và khóa tài khoản |
+| DemoDataInitializerTest | 1 | Tài khoản demo và không đặt lại kho/tạo trùng khi chạy lại |
+
+Chạy thử executable JAR trên cổng tạm với H2 dạng file ngoài repo: đăng nhập thật qua form/CSRF, bán 2 combo + 1 Coca-Cola được **76.000 VND**, kho còn **15 Coca-Cola / 13 Sprite**. Dừng và chạy lại JAR trên cùng CSDL: vẫn giữ tồn kho 15/13, cùng mã đơn và trả `replayed=true` khi gửi lại mã xác nhận cũ từ một phiên đăng nhập mới. Tiến trình chạy thử đã được dừng sau kiểm tra.
