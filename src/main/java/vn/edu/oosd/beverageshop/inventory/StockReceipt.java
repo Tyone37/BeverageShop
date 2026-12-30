@@ -15,7 +15,7 @@ public class StockReceipt {
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "beverage_id", nullable = false, updatable = false)
     private Beverage beverage;
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "manager_id", nullable = false, updatable = false)
     private UserAccount manager;
     @Column(nullable = false, updatable = false)

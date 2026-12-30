@@ -18,6 +18,9 @@ Repo ban đầu chưa có mã nghiệp vụ. Các lớp trong `catalog` và `com
 | BR-09, NFR-03 | `CurrentActor`, kiểm tra quyền trên service bằng Spring Security và tài khoản Salespoint còn hoạt động |
 | FR-07, FR-08, BR-01–BR-05 | `CartService`, `SaleQuoteFactory`, `CartSummary`, `QuotedLine`; dùng Cart/Quantity của Salespoint |
 | BR-16, BR-17, EX-01 (bán combo) | Mở rộng combo thành `StockDemand`, cộng dồn hàng lẻ và mọi thành phần rồi sắp theo mã |
+| FR-09–FR-11, UC-03, BR-06–BR-08, BR-10 | `CheckoutService` (Facade), `OrderManagement` của Salespoint; giao dịch review tách khỏi giao dịch confirm |
+| BR-08, mục 4.6.3–4.6.4 | `SaleLineSnapshot` khóa ghép order/item, liên kết duy nhất với OrderLine, `SoldComponent` lưu định lượng tại thời điểm bán |
+| Chống bấm xác nhận hai lần, mục 4.6.3 | `CheckoutRequest` tạo từ review, khóa bi quan trong confirm, gắn người bán/phiên bản/đơn duy nhất |
 
 `BeverageOrder` kế thừa `Order` để sửa tổng VND theo chính phương án ở mục 5.5.3. Khi tạo đơn dùng `cart.addItemsTo(new BeverageOrder(seller.getId()))` thay cho `cart.createOrderFor(...)`, vì phương thức sau luôn tạo lớp `Order` gốc. Vẫn dùng Cart, OrderLine và vòng đời của OrderManagement do Salespoint cung cấp.
 
@@ -28,3 +31,7 @@ Kiểm chứng nền tảng: `SalespointMappingTest` khởi động Spring/JPA, 
 `InventoryServiceTest` kiểm tra khởi tạo kho bằng 0, nhập hàng và người nhập từ phiên, số lượng không hợp lệ, rollback khi lưu phiếu lỗi, từ chối STAFF gọi trực tiếp service nhập kho. `InventoryService.initialize(beverage)` phải được gọi trong giao dịch tạo đồ uống của `CatalogService`; không tạo bản ghi kho cho combo.
 
 `CartServiceTest` kiểm tra cộng dồn dòng trùng, thay số lượng tuyệt đối, xóa món, giỏ độc lập, số lượng không hợp lệ, combo chứa đồ uống ngừng bán và báo giá thay đổi khi danh mục đổi giá/định lượng. `CartSummary.contentVersion()` mã hóa nội dung bằng trường có tiền tố độ dài để so sánh chính xác; đây không phải giá/tổng tiền tin cậy từ client.
+
+`CheckoutServiceTest` kiểm tra thanh toán hỗn hợp, thiếu tổng nhu cầu, đổi giá/định lượng/giỏ, ngừng bán sau review, rollback khi thanh toán/lưu snapshot/hoàn tất thất bại, giữ lịch sử sau sửa danh mục, gửi lặp sau khi xóa giỏ, sai phiên bản/người bán. Hai ca chạy bằng hai luồng và hai giao dịch thật kiểm tra tranh chai cuối cùng và gửi đồng thời cùng mã xác nhận.
+
+Lưu ý ánh xạ thực tế so với thiết kế logic: `SoldComponent` là `@ElementCollection` thuộc snapshot trong bảng `sold_component`, có khóa ngoại ghép và unique `(order_id,item_id,beverage_code)`. `UserAccount` và `OrderLine` của Salespoint 11 có constructor private nên các quan hệ tới chúng dùng EAGER; dùng LAZY sẽ lỗi khi Hibernate tạo runtime proxy. Quan hệ còn lại và tập thành phần vẫn tải lười, chuyển sang DTO trong giao dịch.
