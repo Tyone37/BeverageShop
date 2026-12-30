@@ -16,6 +16,8 @@ Repo ban đầu chưa có mã nghiệp vụ. Các lớp trong `catalog` và `com
 | FR-05, FR-06, UC-02, UC-07, BR-14 | `InventoryService`, `StockReceipt`, `StockReceiptRepository` |
 | BR-15, BR-17, NFR-04 | `StockDemand` cộng dồn và sắp xếp mã; `BeverageInventory.findForUpdate()` khóa bi quan |
 | BR-09, NFR-03 | `CurrentActor`, kiểm tra quyền trên service bằng Spring Security và tài khoản Salespoint còn hoạt động |
+| FR-07, FR-08, BR-01–BR-05 | `CartService`, `SaleQuoteFactory`, `CartSummary`, `QuotedLine`; dùng Cart/Quantity của Salespoint |
+| BR-16, BR-17, EX-01 (bán combo) | Mở rộng combo thành `StockDemand`, cộng dồn hàng lẻ và mọi thành phần rồi sắp theo mã |
 
 `BeverageOrder` kế thừa `Order` để sửa tổng VND theo chính phương án ở mục 5.5.3. Khi tạo đơn dùng `cart.addItemsTo(new BeverageOrder(seller.getId()))` thay cho `cart.createOrderFor(...)`, vì phương thức sau luôn tạo lớp `Order` gốc. Vẫn dùng Cart, OrderLine và vòng đời của OrderManagement do Salespoint cung cấp.
 
@@ -24,3 +26,5 @@ Repo ban đầu chưa có mã nghiệp vụ. Các lớp trong `catalog` và `com
 Kiểm chứng nền tảng: `SalespointMappingTest` khởi động Spring/JPA, lưu cây sản phẩm/combo và tính giỏ mẫu 2 combo + 1 Coca-Cola = 76.000 VND.
 
 `InventoryServiceTest` kiểm tra khởi tạo kho bằng 0, nhập hàng và người nhập từ phiên, số lượng không hợp lệ, rollback khi lưu phiếu lỗi, từ chối STAFF gọi trực tiếp service nhập kho. `InventoryService.initialize(beverage)` phải được gọi trong giao dịch tạo đồ uống của `CatalogService`; không tạo bản ghi kho cho combo.
+
+`CartServiceTest` kiểm tra cộng dồn dòng trùng, thay số lượng tuyệt đối, xóa món, giỏ độc lập, số lượng không hợp lệ, combo chứa đồ uống ngừng bán và báo giá thay đổi khi danh mục đổi giá/định lượng. `CartSummary.contentVersion()` mã hóa nội dung bằng trường có tiền tố độ dài để so sánh chính xác; đây không phải giá/tổng tiền tin cậy từ client.
