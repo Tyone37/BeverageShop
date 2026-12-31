@@ -58,6 +58,13 @@ public class ComboService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
+    public List<Details> search(String query) {
+        actor.seller();
+        return combos.search(query).stream().map(Details::of).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
     public Details getDetails(String id) {
         actor.seller();
         return Details.of(find(id));

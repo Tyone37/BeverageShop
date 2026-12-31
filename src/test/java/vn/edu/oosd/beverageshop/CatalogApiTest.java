@@ -162,4 +162,35 @@ class CatalogApiTest {
                         .content(body.replace(code, "CB-" + code)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_CODE"));
     }
+
+    @Test
+    void staffFindsByPartialNameAndCodeWithFullDetails() throws Exception {
+        String id = create();
+        String combo = createCombo(comboForm(id));
+        var staff = user("catalog-staff").roles("STAFF");
+        mvc.perform(get("/api/beverages").with(staff).param("q","  " + code.substring(2).toLowerCase() + " "))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].itemId").value(id))
+                .andExpect(jsonPath("$[0].volumeMl").value(330)).andExpect(jsonPath("$[0].packaging").value("CAN"));
+        mvc.perform(get("/api/beverages").with(staff).param("q","RÀ X"))
+                .andExpect(jsonPath("$[?(@.itemId == '%s')]".formatted(id)).isNotEmpty());
+        mvc.perform(get("/api/combos").with(staff).param("q","cẶp"))
+                .andExpect(jsonPath("$[?(@.itemId == '%s')]".formatted(combo)).isNotEmpty());
+        mvc.perform(get("/api/sale-items").with(staff).param("q",code.toLowerCase()))
+                .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/sale-items").with(staff).param("q","CB-" + code))
+                .andExpect(jsonPath("$[0].itemId").value(combo))
+                .andExpect(jsonPath("$[0].productName").value("Cặp trà"));
+    }
+
+    @Test
+    void inactiveProductsRemainSearchableButCannotBeOffered() throws Exception {
+        String id = create();
+        createCombo(comboForm(id));
+        active("/api/beverages/" + id, false);
+        mvc.perform(get("/api/beverages").param("q",code)).andExpect(jsonPath("$[0].active").value(false));
+        mvc.perform(get("/api/combos").param("q",code)).andExpect(jsonPath("$[0].available").value(false));
+        mvc.perform(get("/api/sale-items").param("q",code)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/beverages").param("q","%")).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/combos").param("q","   ")).andExpect(jsonPath("$").isNotEmpty());
+    }
 }

@@ -1,8 +1,6 @@
 package vn.edu.oosd.beverageshop.catalog;
 
-import org.salespointframework.catalog.Catalog;
-
-public interface SellableItemCatalog extends Catalog<SellableItem> {
+public interface SellableItemCatalog extends SearchableCatalog<SellableItem> {
     boolean existsByCodeIgnoreCase(String code);
     <S extends SellableItem> S saveAndFlush(S item);
 

@@ -22,9 +22,9 @@ class SaleQuoteFactory {
 
     SaleQuoteFactory(SellableItemCatalog catalog) { this.catalog = catalog; }
 
-    List<QuotedLine> offeredItems() {
+    List<QuotedLine> offeredItems(String query) {
         var offered = new ArrayList<QuotedLine>();
-        for (SellableItem product : catalog.findAll()) {
+        for (SellableItem product : catalog.search(query)) {
             try {
                 validate(product);
             } catch (BusinessException unavailable) {

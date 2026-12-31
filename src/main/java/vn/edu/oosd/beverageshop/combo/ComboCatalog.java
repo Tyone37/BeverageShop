@@ -1,5 +1,5 @@
 package vn.edu.oosd.beverageshop.combo;
 
-import org.salespointframework.catalog.Catalog;
+import vn.edu.oosd.beverageshop.catalog.SearchableCatalog;
 
-public interface ComboCatalog extends Catalog<Combo> {}
+public interface ComboCatalog extends SearchableCatalog<Combo> {}

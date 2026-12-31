@@ -3,6 +3,7 @@ package vn.edu.oosd.beverageshop.catalog;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.util.List;
 import org.javamoney.moneta.Money;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,6 +45,13 @@ public class CatalogService {
             return new Details(b.getId().toString(), b.getCode(), b.getName(), b.getType(), b.getBrand(),
                     b.getVolumeMl(), b.getPackaging(), Vnd.amount(b.getPrice()), b.isActive());
         }
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
+    public List<Details> search(String query) {
+        actor.seller();
+        return beverages.search(query).stream().map(Details::of).toList();
     }
 
     @Transactional(readOnly = true)

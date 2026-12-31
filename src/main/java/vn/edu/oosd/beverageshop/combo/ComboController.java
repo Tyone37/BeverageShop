@@ -2,6 +2,7 @@ package vn.edu.oosd.beverageshop.combo;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.combo.ComboService.Details;
@@ -13,6 +14,9 @@ public class ComboController {
     private final ComboService combos;
 
     public ComboController(ComboService combos) { this.combos = combos; }
+
+    @GetMapping
+    public List<Details> search(@RequestParam(defaultValue = "") String q) { return combos.search(q); }
 
     @GetMapping("/{id}")
     public Details details(@PathVariable String id) { return combos.getDetails(id); }

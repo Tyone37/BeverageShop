@@ -1,4 +1,18 @@
-# API danh mục đồ uống (FR-04, UC-06)
+# API danh mục đồ uống và combo
+
+## Xem và tìm kiếm (FR-03)
+
+MANAGER và STAFF dùng tham số `q` để tìm một phần tên hoặc mã, không phân biệt chữ hoa/thường. Bỏ trống để liệt kê. Kết quả là mảng JSON, không có kết quả trả `[]`.
+
+| Ví dụ | Nội dung |
+| --- | --- |
+| GET /api/beverages?q=coca | Đồ uống kèm thông tin chi tiết, bao gồm cả sản phẩm ngừng bán |
+| GET /api/combos?q=demo | Combo kèm định lượng và trạng thái từng thành phần |
+| GET /api/sale-items?q=demo | Quầy bán hàng, gồm cả hai loại, loại bỏ mặt hàng ngừng bán và combo có thành phần ngừng bán |
+
+Thử với profile demo mới và từ khóa `demo`. Hai đồ uống cùng một combo xuất hiện ở quầy. Dùng `itemId` trong kết quả để thêm vào giỏ. Cấu trúc phản hồi của quầy giữ nguyên theo tài liệu API bán hàng.
+
+## Quản lý đồ uống (FR-04, UC-06)
 
 Dùng phiên đăng nhập và CSRF như [API bán hàng](api-kho-ban-hang.md). Mọi thao tác ghi yêu cầu MANAGER. STAFF và MANAGER đều xem được chi tiết. Gửi JSON với Content-Type application/json.
 

@@ -1,6 +1,6 @@
 # BeverageShop
 
-Ứng dụng cửa hàng đồ uống dùng **Java 25, Spring Boot 4.1.1 và Salespoint 11.0.0**. Nhánh này triển khai phần **Nguyễn Thành Toàn**: nền tảng ứng dụng/CSDL, tồn kho, phiếu nhập, Cart của Salespoint, tính tiền VND, chốt đơn tiền mặt mô phỏng và lưu lịch sử giá/thành phần combo.
+Ứng dụng cửa hàng đồ uống dùng **Java 25, Spring Boot 4.1.1 và Salespoint 11.0.0**. Backend hỗ trợ quản lý và tìm kiếm đồ uống, combo, nhập kho, giỏ hàng, tính tiền VND, thanh toán tiền mặt mô phỏng và lưu lịch sử đơn hàng.
 
 [Mapping yêu cầu và phân công](docs/phan-viec-nguyen-thanh-toan.md) · [API và tích hợp](docs/api-kho-ban-hang.md) · [Quy ước nhóm](CONTRIBUTING.md).
 
@@ -48,8 +48,8 @@ Profile `mysql` dùng cùng entity/repository và driver MySQL, mức cô lập 
 
 ## Tích hợp công việc nhóm
 
-- Tú: dùng các mô hình `SellableItem`, `Beverage`, `Combo`, `ComboItem` và các Catalog hiện có để bổ sung quản trị danh mục/combo. Trong giao dịch tạo Beverage mới, gọi `inventoryService.initialize(beverage)` để tạo kho bằng 0. Không tạo kho cho Combo.
+- Tú đã tích hợp [API danh mục, combo và tìm kiếm](docs/api-danh-muc.md) với kho và giỏ hàng (FR-03, FR-04, EX-01). Xem các ca kiểm thử trong `CatalogApiTest`.
 - Nguyên: bổ sung quản trị tài khoản, Thymeleaf, `OrderQueryService` và thống kê. Dùng UserAccount/Role của Salespoint; `CurrentActor` đọc người dùng hiện tại và kiểm tra trạng thái hoạt động. Tra cứu đơn phải lọc quyền trước khi lấy snapshot. Doanh thu chỉ lấy đơn COMPLETED.
 - Luồng bán hàng đã có API cùng DTO để Thymeleaf gọi. `OrderController` chỉ xóa Cart khi `CheckoutService.confirm()` đã commit; gửi lại cùng mã xác nhận trả về cùng đơn và không xóa một giỏ mua mới.
 
-Không push hay gộp vào `develop` trong bước triển khai này. Commit được tách theo chức năng và viết bằng tiếng Việt trên nhánh `feature/toan-inventory-order`.
+Các thay đổi được kiểm tra qua pull request trước khi gộp vào `develop`.

@@ -2,6 +2,7 @@ package vn.edu.oosd.beverageshop.catalog;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.catalog.CatalogService.Details;
@@ -13,6 +14,9 @@ public class CatalogController {
     private final CatalogService catalog;
 
     public CatalogController(CatalogService catalog) { this.catalog = catalog; }
+
+    @GetMapping
+    public List<Details> search(@RequestParam(defaultValue = "") String q) { return catalog.search(q); }
 
     @GetMapping("/{id}")
     public Details details(@PathVariable String id) { return catalog.details(id); }

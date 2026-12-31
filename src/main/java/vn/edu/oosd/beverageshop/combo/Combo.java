@@ -14,6 +14,7 @@ import vn.edu.oosd.beverageshop.catalog.SellableItem;
 @Entity
 public class Combo extends SellableItem {
     @ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 32)
     @CollectionTable(name = "combo_item", joinColumns = @JoinColumn(name = "combo_id"),
             uniqueConstraints = @UniqueConstraint(columnNames = {"combo_id", "beverage_id"}))
     private List<ComboItem> items = new ArrayList<>();
