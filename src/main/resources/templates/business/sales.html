@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Bán hàng tại quầy')}"></head>
+<body class="business-page" data-page="sales" th:attr="data-username=${shopUser.username}">
+<header th:replace="~{account/layout :: header}"></header><main>
+  <div class="page-title"><div class="heading"><div><h1>Bán hàng tại quầy</h1><p class="muted">Chọn mặt hàng, kiểm tra giỏ và xác nhận đã nhận tiền mặt.</p></div><button type="button" class="secondary" id="refresh-sales" data-sale-control>Tải lại quầy</button></div></div>
+  <div th:replace="~{business/fragments :: notice}"></div>
+  <section id="sale-result" class="panel receipt" aria-labelledby="sale-result-title" role="status" hidden><h2 id="sale-result-title">Bán hàng thành công</h2><p id="sale-result-message"></p><p class="receipt-total" id="sale-result-total"></p><div class="actions"><a id="sale-order-link" class="button" href="/orders">Xem chi tiết đơn</a><button type="button" class="secondary" id="next-sale" data-sale-control>Bán đơn tiếp theo</button></div></section>
+  <div class="pos-layout"><section aria-labelledby="offered-title">
+    <div class="panel"><h2 id="offered-title">Chọn đồ uống và combo</h2><form id="sale-search-form" class="search-bar" role="search"><div class="search-field"><label for="sale-search">Tìm theo tên hoặc mã</label><input id="sale-search" name="q" type="search" maxlength="100" placeholder="Coca, DEMO-COMBO" data-sale-control></div><button type="submit" data-sale-control>Tìm mặt hàng</button></form><div class="type-filters" role="group" aria-label="Loại mặt hàng"><button type="button" data-kind="all" aria-pressed="true" data-sale-control>Tất cả</button><button type="button" data-kind="beverage" aria-pressed="false" data-sale-control>Đồ uống lẻ</button><button type="button" data-kind="combo" aria-pressed="false" data-sale-control>Combo</button></div></div>
+    <p th:replace="~{business/fragments :: loading}"></p><p id="sale-item-count" class="muted" aria-live="polite"></p><div id="sale-items" class="product-grid" aria-live="polite"></div>
+  </section><aside id="cart" class="panel pos-cart" aria-labelledby="cart-title">
+    <div class="cart-heading"><h2 id="cart-title">Giỏ hàng</h2><span id="cart-count" class="muted"></span></div>
+    <p class="cash-note">Thêm vào giỏ chưa giữ hàng hoặc giảm tồn kho.</p>
+    <div id="cart-notice" class="notice-slot" role="alert" tabindex="-1" hidden></div>
+    <ul id="cart-lines" class="cart-lines"></ul><button type="button" class="secondary wide" id="repair-cart" hidden>Bỏ các mặt hàng đã ngừng bán</button>
+    <div class="cart-total"><p>Tổng tiền</p><p id="cart-total">—</p></div>
+    <button type="button" class="wide" id="review-sale" disabled>Xem lại và thanh toán</button><p class="cash-note">Thanh toán tiền mặt mô phỏng. Kiểm tra lại chi tiết trước khi chốt đơn.</p>
+  </aside></div>
+  <dialog id="checkout-dialog" class="business-dialog" aria-labelledby="checkout-title"><div class="dialog-heading"><div><h2 id="checkout-title">Kiểm tra và xác nhận bán hàng</h2><p class="muted">Thanh toán tiền mặt mô phỏng</p></div></div>
+    <div id="checkout-notice" class="notice-slot" role="alert" tabindex="-1" hidden></div>
+    <div class="table-scroll"><table><thead><tr><th scope="col">Mặt hàng / thành phần</th><th scope="col" class="number">Đơn giá (VND)</th><th scope="col" class="number">Số lượng</th><th scope="col" class="number">Thành tiền (VND)</th></tr></thead><tbody id="quote-lines"></tbody></table></div>
+    <div class="cart-total"><p>Tổng cần thanh toán</p><p id="quote-total"></p></div><p class="cash-note" id="quote-expiry"></p><p class="cash-note">Chỉ xác nhận sau khi đã kiểm tra đơn và nhận tiền của khách. Đơn chỉ hoàn tất khi hệ thống thông báo thành công.</p>
+    <div class="actions"><button type="button" class="secondary" id="close-review">Quay lại giỏ</button><button type="button" id="confirm-sale">Xác nhận bán hàng</button></div>
+  </dialog><noscript th:replace="~{business/fragments :: noscript}"></noscript>
+</main><script type="module" th:src="@{/js/sales.js}"></script></body></html>
