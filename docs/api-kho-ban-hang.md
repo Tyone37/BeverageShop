@@ -2,6 +2,8 @@
 
 Các API ở cùng origin với ứng dụng, dùng cookie phiên đăng nhập Salespoint. Mọi yêu cầu thay đổi dữ liệu phải gửi CSRF token. Không nhận người bán/người nhập, đơn giá hoặc tổng tiền từ client. Các giá trị tiền trong DTO dùng VND; `lineTotal` và `total` do máy chủ tính.
 
+Các API này đã được nối vào [giao diện nghiệp vụ](giao-dien-nghiep-vu.md): `/sales` cho chọn món/giỏ/thanh toán, `/inventory` cho tồn kho/nhập hàng/phiếu nhập. Các ví dụ console phía dưới vẫn dùng được để kiểm tra tích hợp.
+
 | HTTP | Đường dẫn | Nội dung | Quyền |
 | --- | --- | --- | --- |
 | GET | `/api/csrf` | `{headerName, token}` cho phiên hiện tại | Đã đăng nhập |

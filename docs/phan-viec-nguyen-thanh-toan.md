@@ -1,5 +1,13 @@
 # Phần triển khai của Nguyễn Thành Toàn
 
+## Bổ sung giao diện nghiệp vụ trên toan/business-ui
+
+Theo yêu cầu hoàn thiện giao diện, nhánh `toan/business-ui` được tạo từ develop `cf9339b`, bổ sung các trang đồ uống/combo, tồn kho/nhập hàng/phiếu nhập và quầy bán hàng/giỏ/thanh toán. Các trang gọi API đã có của Tú, Toàn và các phần lịch sử của Nguyên; không viết lại service nghiệp vụ. Xem [mapping giao diện, phân quyền và kịch bản trình diễn](giao-dien-nghiep-vu.md).
+
+Các mục phía dưới ghi lại phạm vi và kết quả của giai đoạn triển khai kho/bán hàng ban đầu (35 kiểm thử), không phải tổng kiểm thử hiện tại. Bản bổ sung giao diện có `BusinessPageTest` và `BusinessUiBrowserTest`, chạy cùng bộ kiểm thử tích hợp của develop. Không sửa các tệp báo cáo Word/PDF gốc.
+
+## Giai đoạn kho và bán hàng ban đầu
+
 Nguồn đối chiếu: thư mục `../Tailieu`, ưu tiên `Bao-cao-do-an-Nhom-05-De-tai-05.docx`, bảng C.1 (phân công); `Phân tích yêu cầu phần mềm.docx`, mục 2.3–2.6; `Thiết kế cơ sở dữ liệu.docx`, mục 4.6; `Tích hợp và sử dụng Salespoint.docx`, mục 5.2–5.5.
 
 Phạm vi Toàn: khởi tạo Spring Boot + Salespoint, cấu hình CSDL, tồn kho/phiếu nhập, giỏ hàng, tính tiền, thanh toán tiền mặt mô phỏng, lưu đơn và snapshot, kiểm thử bán hàng/tồn kho. Giao diện Thymeleaf, quản trị tài khoản, tra cứu đơn và thống kê thuộc phần Hồ Thế Nguyên; quản trị danh mục/combo thuộc Nguyễn Thanh Tú.

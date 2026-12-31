@@ -1,5 +1,7 @@
 # API danh mục đồ uống và combo
 
+Giao diện dùng các API này có tại `/beverages` và `/combos`, gồm tìm kiếm, chi tiết đồ uống, biểu mẫu thêm/sửa và ngừng/mở lại kinh doanh theo quyền. Xem [mapping giao diện nghiệp vụ](giao-dien-nghiep-vu.md).
+
 ## Xem và tìm kiếm (FR-03)
 
 MANAGER và STAFF dùng tham số `q` để tìm một phần tên hoặc mã, không phân biệt chữ hoa/thường. Bỏ trống để liệt kê. Kết quả là mảng JSON, không có kết quả trả `[]`.
