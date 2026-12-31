@@ -30,10 +30,11 @@ public class CheckoutService {
     private final CheckoutRequestRepository requests;
     private final SaleLineSnapshotRepository snapshots;
     private final BusinessTime time;
+    private final OrderCancellationService cancellation;
 
     public CheckoutService(CurrentActor actor, SaleQuoteFactory quotes, InventoryService inventory,
                            OrderManagement<Order> orders, CheckoutRequestRepository requests,
-                           SaleLineSnapshotRepository snapshots, BusinessTime time) {
+                           SaleLineSnapshotRepository snapshots, BusinessTime time, OrderCancellationService cancellation) {
         this.actor = actor;
         this.quotes = quotes;
         this.inventory = inventory;
@@ -41,6 +42,7 @@ public class CheckoutService {
         this.requests = requests;
         this.snapshots = snapshots;
         this.time = time;
+        this.cancellation = cancellation;
     }
 
     public SaleQuote review(Cart cart) {
@@ -53,6 +55,15 @@ public class CheckoutService {
     }
 
     public CheckoutResult confirm(Cart cart, UUID requestKey, UUID quoteVersion) {
+        return finish(cart, requestKey, quoteVersion, null);
+    }
+
+    /** Hủy trước thanh toán: lưu OPEN và snapshot rồi chuyển CANCELED trong cùng giao dịch. */
+    public CheckoutResult cancel(Cart cart, UUID requestKey, UUID quoteVersion, String reason) {
+        return finish(cart, requestKey, quoteVersion, OrderCancellationService.validReason(reason));
+    }
+
+    private CheckoutResult finish(Cart cart, UUID requestKey, UUID quoteVersion, String cancellationReason) {
         var seller = actor.seller();
         CheckoutRequest request = requests.findForUpdate(requestKey)
                 .orElseThrow(() -> new BusinessException("INVALID_CHECKOUT", "Mã xác nhận không tồn tại; hãy xem lại giỏ hàng"));
@@ -63,7 +74,13 @@ public class CheckoutService {
             throw new BusinessException("INVALID_CHECKOUT", "Phiên bản báo giá không hợp lệ");
         }
         // Kiểm tra trước giỏ rỗng: retry sau khi controller đã xóa giỏ vẫn trả cùng đơn.
-        if (request.getOrder() != null) return result(request.getOrder(), true);
+        if (request.getOrder() != null) {
+            Order previous = request.getOrder();
+            if (cancellationReason == null ? !previous.isCompleted() : !previous.isCanceled()) {
+                throw new BusinessException("ORDER_NOT_CANCELABLE", "Đơn đã được xử lý bằng thao tác khác; hãy xem lịch sử đơn hàng");
+            }
+            return result(previous, true);
+        }
         if (!time.getTime().isBefore(request.getExpiresAt())) {
             throw new BusinessException("QUOTE_EXPIRED", "Báo giá đã hết hạn; hãy xem lại giỏ hàng");
         }
@@ -72,7 +89,7 @@ public class CheckoutService {
         if (!request.getQuoteContent().equals(verified.contentVersion())) {
             throw new BusinessException("QUOTE_CHANGED", "Giỏ hàng, giá hoặc thành phần vừa thay đổi; cần xác nhận báo giá mới");
         }
-        inventory.ensureAvailable(verified.stockDemand());
+        if (cancellationReason == null) inventory.ensureAvailable(verified.stockDemand());
 
         // Chỉ dùng Product vừa đọc từ CSDL để tạo OrderLine, không dùng Product cũ trong Cart phiên.
         Cart verifiedCart = new Cart();
@@ -90,6 +107,12 @@ public class CheckoutService {
             saleLines.add(new SaleLineSnapshot(order, product, orderLine, line));
         }
         snapshots.saveAllAndFlush(saleLines);
+        if (cancellationReason != null) {
+            cancellation.cancelOpen(order, cancellationReason);
+            request.cancel(order);
+            requests.saveAndFlush(request);
+            return result(order, false);
+        }
         if (!orders.payOrder(order)) {
             throw new BusinessException("PAYMENT_FAILED", "Thanh toán tiền mặt mô phỏng thất bại");
         }

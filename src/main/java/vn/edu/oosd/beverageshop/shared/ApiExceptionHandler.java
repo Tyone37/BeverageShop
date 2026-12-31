@@ -21,7 +21,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiError> business(BusinessException failure) {
         HttpStatus status = switch (failure.getCode()) {
-            case "PRODUCT_NOT_FOUND", "CART_ITEM_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "PRODUCT_NOT_FOUND", "CART_ITEM_NOT_FOUND", "ORDER_NOT_FOUND" -> HttpStatus.NOT_FOUND;
             default -> HttpStatus.CONFLICT;
         };
         return ResponseEntity.status(status).body(new ApiError(failure.getCode(), failure.getMessage()));

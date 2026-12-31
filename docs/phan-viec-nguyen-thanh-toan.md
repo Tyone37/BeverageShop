@@ -50,7 +50,7 @@ Lưu ý ánh xạ thực tế so với thiết kế logic: `SoldComponent` là `
 
 Profile `demo` và `DemoDataInitializer` dùng `DataInitializer` của Salespoint, chỉ phục vụ chạy thử độc lập phần Toàn trước khi tích hợp dữ liệu mẫu đầy đủ của Nguyên. Mật khẩu lấy từ môi trường, tạo bằng UserAccountManagement; không đặt mật khẩu sẵn trong mã. `DemoDataInitializerTest` kiểm chứng đăng nhập được và chạy lại không đặt lại tồn/nhân đôi mặt hàng. `/api/sale-items` cung cấp danh sách chọn món tối thiểu; không thay CRUD/tìm kiếm danh mục của Tú.
 
-Giới hạn phạm vi đã triển khai: OPEN/PAID là trạng thái trung gian trong giao dịch chốt đơn nguyên tử; chưa có luồng lưu/hủy đơn nháp riêng. H2 đã được dùng để kiểm thử JPA, rollback, tranh chấp và HTTP; profile MySQL có cấu hình/driver nhưng cần xác minh lại với CSDL và tài khoản của nhóm. Các chức năng FR-01–FR-04, FR-12, EX-02 cùng giao diện quản trị đầy đủ vẫn theo đúng phân công cho Tú/Nguyên.
+Giới hạn của giai đoạn ban đầu: OPEN/PAID là trạng thái trung gian trong giao dịch chốt đơn nguyên tử; chưa có luồng lưu/hủy đơn nháp riêng. Bản bổ sung `toan/cancel-order` đã triển khai OPEN → CANCELED, xem [luồng hủy và mapping hiện tại](huy-don-open.md); vẫn không có chức năng lưu/khôi phục đơn nháp dài hạn. H2 đã được dùng để kiểm thử JPA, rollback, tranh chấp và HTTP; profile MySQL có cấu hình/driver nhưng cần xác minh lại với CSDL và tài khoản của nhóm. Các chức năng FR-01–FR-04, FR-12, EX-02 cùng giao diện quản trị đầy đủ vẫn theo đúng phân công cho Tú/Nguyên.
 
 ## Kết quả kiểm chứng
 

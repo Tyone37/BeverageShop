@@ -16,10 +16,14 @@
     <div class="cart-total"><p>Tổng tiền</p><p id="cart-total">—</p></div>
     <button type="button" class="wide" id="review-sale" disabled>Xem lại và thanh toán</button><p class="cash-note">Thanh toán tiền mặt mô phỏng. Kiểm tra lại chi tiết trước khi chốt đơn.</p>
   </aside></div>
-  <dialog id="checkout-dialog" class="business-dialog" aria-labelledby="checkout-title"><div class="dialog-heading"><div><h2 id="checkout-title">Kiểm tra và xác nhận bán hàng</h2><p class="muted">Thanh toán tiền mặt mô phỏng</p></div></div>
+  <dialog id="checkout-dialog" class="business-dialog" aria-labelledby="checkout-title"><div class="dialog-heading"><div><h2 id="checkout-title">Kiểm tra và xác nhận bán hàng</h2><p class="muted" id="checkout-subtitle">Thanh toán tiền mặt mô phỏng</p></div></div>
     <div id="checkout-notice" class="notice-slot" role="alert" tabindex="-1" hidden></div>
     <div class="table-scroll"><table><thead><tr><th scope="col">Mặt hàng / thành phần</th><th scope="col" class="number">Đơn giá (VND)</th><th scope="col" class="number">Số lượng</th><th scope="col" class="number">Thành tiền (VND)</th></tr></thead><tbody id="quote-lines"></tbody></table></div>
-    <div class="cart-total"><p>Tổng cần thanh toán</p><p id="quote-total"></p></div><p class="cash-note" id="quote-expiry"></p><p class="cash-note">Chỉ xác nhận sau khi đã kiểm tra đơn và nhận tiền của khách. Đơn chỉ hoàn tất khi hệ thống thông báo thành công.</p>
-    <div class="actions"><button type="button" class="secondary" id="close-review">Quay lại giỏ</button><button type="button" id="confirm-sale">Xác nhận bán hàng</button></div>
+    <div class="cart-total"><p id="quote-total-label">Tổng cần thanh toán</p><p id="quote-total"></p></div><p class="cash-note" id="quote-expiry"></p><p class="cash-note" id="checkout-payment-note">Chỉ xác nhận sau khi đã kiểm tra đơn và nhận tiền của khách. Đơn chỉ hoàn tất khi hệ thống thông báo thành công.</p>
+    <form id="cancel-sale-form" hidden>
+      <h3>Hủy đơn trước thanh toán</h3><p>Đơn sẽ được lưu vào lịch sử với trạng thái Đã hủy, không giảm tồn kho và không tính doanh thu.</p>
+      <label for="cancel-reason">Lý do hủy (bắt buộc)</label><textarea id="cancel-reason" required maxlength="255" rows="3"></textarea>
+    </form>
+    <div class="actions"><button type="button" class="secondary" id="close-review">Quay lại giỏ</button><button type="button" class="secondary danger-button" id="cancel-sale">Hủy đơn trước thanh toán</button><button type="button" id="confirm-sale">Xác nhận bán hàng</button></div>
   </dialog><noscript th:replace="~{business/fragments :: noscript}"></noscript>
 </main><script type="module" th:src="@{/js/sales.js}"></script></body></html>

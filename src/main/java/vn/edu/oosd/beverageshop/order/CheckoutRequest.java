@@ -47,4 +47,9 @@ public class CheckoutRequest {
         if (this.order != null || !order.isCompleted()) throw new IllegalStateException("Mã xác nhận đã dùng hoặc đơn chưa hoàn tất");
         this.order = order;
     }
+
+    void cancel(Order order) {
+        if (this.order != null || !order.isCanceled()) throw new IllegalStateException("Mã xác nhận đã dùng hoặc đơn chưa hủy");
+        this.order = order;
+    }
 }

@@ -5,14 +5,24 @@
 <a th:href="@{/orders}">← Lịch sử đơn hàng</a><h1>Chi tiết đơn hàng</h1>
 <section class="panel" style="overflow-wrap: anywhere">
 <p>Mã đơn: <strong th:text="${detail.order.id}"></strong></p>
-<p>Thời điểm bán: <span th:text="${#temporals.format(detail.order.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span></p>
+<p>Thời điểm tạo đơn: <span th:text="${#temporals.format(detail.order.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span></p>
 <p>Người bán: <span th:text="${detail.order.seller}"></span></p><p>Trạng thái: <strong th:text="${detail.order.status}"></strong></p>
+<div th:if="${detail.cancellation != null}"><p>Lý do hủy: <span th:text="${detail.cancellation.reason}"></span></p>
+<p>Người hủy: <span th:text="${detail.cancellation.canceledBy}"></span> · <span th:text="${#temporals.format(detail.cancellation.canceledAt, 'dd/MM/yyyy HH:mm:ss')}"></span></p></div>
 </section>
-<section class="panel"><h2>Hàng đã bán</h2><p class="muted">Tên, đơn giá và thành phần combo được giữ theo thời điểm bán.</p>
+<section class="panel"><h2>Chi tiết mặt hàng</h2><p class="muted">Tên, đơn giá và thành phần combo được giữ theo thời điểm ghi nhận đơn.</p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Mặt hàng / thành phần combo</th><th scope="col">Đơn giá (VND)</th><th scope="col">Số lượng</th><th scope="col">Thành tiền (VND)</th></tr></thead>
 <tbody><tr th:each="line : ${detail.lines}"><td><strong th:text="${line.name}"></strong>
 <ul th:unless="${#lists.isEmpty(line.components)}"><li th:each="component : ${line.components}"><span th:text="${component.code}"></span> — <span th:text="${component.name}"></span>: <span th:text="${component.unitsPerCombo}"></span> đơn vị / combo</li></ul></td>
 <td th:text="${#numbers.formatDecimal(line.unitPrice, 1, 'POINT', 2, 'COMMA')}"></td><td th:text="${line.quantity}"></td><td th:text="${#numbers.formatDecimal(line.total(), 1, 'POINT', 2, 'COMMA')}"></td>
 </tr></tbody></table></div>
 <h2 class="actions">Tổng tiền: <span th:text="${#numbers.formatDecimal(detail.order.total, 1, 'POINT', 2, 'COMMA')}"></span> VND</h2>
-</section></main></body></html>
+</section>
+<section class="panel" th:if="${detail.cancellable}">
+<h2>Hủy đơn chưa thanh toán</h2><p>Chỉ hủy đơn OPEN. Đơn hủy không giảm tồn kho và không tính doanh thu.</p>
+<div id="cancel-notice" class="notice-slot" role="alert" tabindex="-1" hidden></div>
+<form id="order-cancel-form" th:attr="data-order-id=${detail.order.id}">
+<label for="order-cancel-reason">Lý do hủy</label><textarea id="order-cancel-reason" required maxlength="255" rows="3"></textarea>
+<p><label><input id="order-cancel-ack" type="checkbox" required> Tôi xác nhận hủy đơn này.</label></p>
+<button type="submit" id="order-cancel-submit" class="danger-button">Xác nhận hủy đơn</button>
+</form></section></main><script type="module" th:if="${detail.cancellable}" th:src="@{/js/order-cancel.js}"></script></body></html>

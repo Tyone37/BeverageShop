@@ -32,6 +32,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.oosd.beverageshop.catalog.*;
 import vn.edu.oosd.beverageshop.combo.*;
 import vn.edu.oosd.beverageshop.inventory.BeverageInventory;
+import vn.edu.oosd.beverageshop.order.OrderTestFixtures;
+import vn.edu.oosd.beverageshop.order.SaleLineSnapshotRepository;
 
 /** Runs the new views against real API endpoints, security, transactions and a separate H2 database. */
 @Tag("selenium")
@@ -45,6 +47,7 @@ class BusinessUiBrowserTest {
     @Autowired BeverageInventory inventory;
     @Autowired OrderManagement<Order> orders;
     @Autowired TransactionTemplate transactions;
+    @Autowired SaleLineSnapshotRepository snapshots;
     WebDriver driver;
     WebDriverWait wait;
     String suffix, manager, staff;
@@ -161,6 +164,78 @@ class BusinessUiBrowserTest {
         driver.findElement(By.id("confirm-sale")).click(); visible("sale-result");
         assertThat(driver.findElement(By.id("sale-result-total")).getText()).isEqualTo("15.000,00 VND");
         assertThat(orderCount()).isEqualTo(before + 1);
+    }
+
+    @Test void cancelsReviewedComboWithoutStockOrRevenueAndShowsReasonInHistory() throws Exception {
+        login(staff); add(combo.getId().toString(), "UI-CB-" + suffix, 2); cartTotal("64.000,00 VND");
+        long before = orderCount();
+        driver.findElement(By.id("review-sale")).click(); visible("checkout-dialog");
+        driver.findElement(By.id("cancel-sale")).click(); visible("cancel-sale-form");
+        driver.findElement(By.id("confirm-sale")).click();
+        assertThat(orderCount()).isEqualTo(before); // Lý do bắt buộc, chưa gửi yêu cầu.
+        fill("cancel-reason", "Khách đổi ý mua combo");
+        assertThat(((JavascriptExecutor) driver).executeScript("return document.querySelector('#cancel-reason').validationMessage")).isEqualTo("");
+        screenshot("cancel-review.png");
+        driver.findElement(By.id("confirm-sale")).click(); visible("sale-result");
+        assertThat(driver.findElement(By.id("sale-result-title")).getText()).isEqualTo("Đơn hàng đã hủy");
+        assertThat(driver.findElement(By.id("sale-result-message")).getText()).contains("không ghi nhận doanh thu");
+        assertThat(orderCount()).isEqualTo(before + 1); assertThat(stock(coke)).isEqualTo(20); assertThat(stock(sprite)).isEqualTo(15);
+        String orderUrl = driver.findElement(By.id("sale-order-link")).getAttribute("href");
+        driver.findElement(By.id("sale-order-link")).click();
+        wait.until(d -> d.findElement(By.tagName("body")).getText().contains("Khách đổi ý mua combo"));
+        assertThat(driver.findElement(By.tagName("body")).getText()).contains("Đã hủy", staff, "64.000,00", "2 đơn vị / combo");
+        assertThat(driver.findElements(By.id("order-cancel-form"))).isEmpty(); screenshot("canceled-order-history.png");
+        logout(); login(manager); go("/statistics");
+        String orderId = orderUrl.substring(orderUrl.lastIndexOf('/') + 1);
+        assertThat(driver.findElement(By.tagName("body")).getText()).doesNotContain(orderId);
+    }
+
+    @Test void cancellationKeepsIntentAfterRequoteAndLostReplyReload() {
+        login(staff); add(coke.getId().toString(), coke.getCode(), 1); cartTotal("12.000,00 VND");
+        driver.findElement(By.id("review-sale")).click(); visible("checkout-dialog");
+        driver.findElement(By.id("cancel-sale")).click(); fill("cancel-reason", "Khách không lấy hàng");
+        transactions.executeWithoutResult(status -> { var changed = beverages.findById(coke.getId()).orElseThrow(); changed.changePrice(Money.of(15000, "VND")); beverages.save(changed); });
+        long before = orderCount();
+        driver.findElement(By.id("confirm-sale")).click();
+        wait.until(d -> d.findElement(By.id("quote-total")).getText().equals("15.000,00 VND"));
+        wait.until(d -> d.findElement(By.id("confirm-sale")).isEnabled());
+        assertThat(driver.findElement(By.id("confirm-sale")).getText()).isEqualTo("Xác nhận hủy đơn");
+        assertThat(orderCount()).isEqualTo(before);
+        ((JavascriptExecutor) driver).executeScript("""
+                const original = window.fetch; let loseOnce = true;
+                window.fetch = async (...args) => {
+                    const response = await original(...args);
+                    if (String(args[0]) === '/api/checkout/cancel' && loseOnce) {
+                        loseOnce = false; throw new TypeError('Simulated lost cancellation reply');
+                    }
+                    return response;
+                };
+                """);
+        driver.findElement(By.id("confirm-sale")).click();
+        wait.until(d -> d.findElement(By.id("checkout-notice")).getText().contains("Chưa xác minh được kết quả"));
+        assertThat(driver.findElement(By.id("cancel-sale")).isEnabled()).isFalse();
+        assertThat(driver.findElement(By.id("close-review")).isEnabled()).isFalse();
+        driver.navigate().refresh(); visible("checkout-dialog");
+        wait.until(d -> d.findElement(By.id("confirm-sale")).isEnabled());
+        assertThat(driver.findElement(By.id("confirm-sale")).getText()).isEqualTo("Kiểm tra lại lệnh hủy");
+        assertThat(driver.findElement(By.id("cancel-reason")).getAttribute("value")).isEqualTo("Khách không lấy hàng");
+        driver.findElement(By.id("confirm-sale")).click(); visible("sale-result");
+        assertThat(driver.findElement(By.id("sale-result-title")).getText()).isEqualTo("Đơn hàng đã hủy");
+        assertThat(driver.findElement(By.id("sale-result-total")).getText()).isEqualTo("15.000,00 VND");
+        assertThat(orderCount()).isEqualTo(before + 1); assertThat(stock(coke)).isEqualTo(20);
+    }
+
+    @Test void ownerCancelsPersistedOpenFromOrderDetails() {
+        String orderId = transactions.execute(status -> OrderTestFixtures.open(orders, snapshots,
+                users.findByUsername(staff).orElseThrow(), coke));
+        login(staff); go("/orders/" + orderId); visible("order-cancel-form");
+        fill("order-cancel-reason", "Hủy đơn OPEN đã lưu");
+        driver.findElement(By.id("order-cancel-ack")).click();
+        driver.findElement(By.id("order-cancel-submit")).click();
+        wait.until(d -> d.findElement(By.tagName("body")).getText().contains("Đã hủy"));
+        assertThat(driver.findElement(By.tagName("body")).getText()).contains("Hủy đơn OPEN đã lưu", staff);
+        assertThat(driver.findElements(By.id("order-cancel-form"))).isEmpty();
+        assertThat(stock(coke)).isEqualTo(20);
     }
 
     @Test void changedComboContentsRequireConfirmationEvenWhenPriceStaysTheSame() {

@@ -19,6 +19,8 @@ Sau đăng nhập, dùng thanh điều hướng hoặc mở các trang:
 
 Giao diện mới gọi lại các API hiện có và giữ CSRF. Xem [mapping giao diện và kịch bản trình diễn](docs/giao-dien-nghiep-vu.md). Khi báo giá đổi, giao diện hiển thị giá/thành phần mới và yêu cầu xác nhận lại. Nếu mất phản hồi lúc chốt, kiểm tra lại đúng giao dịch đang chờ trước khi bán tiếp.
 
+Quầy có chức năng **Hủy đơn trước thanh toán** theo BR-10: lưu OPEN → CANCELED cùng snapshot và lý do, không trừ kho/ghi nhận doanh thu. Nhân viên chỉ hủy đơn của mình, quản lý được hủy đơn OPEN trong hệ thống; PAID/COMPLETED bị từ chối. Xem [luồng hủy, API và mapping hồ sơ](docs/huy-don-open.md).
+
 ## Kiểm tra và build
 
 Cần JDK 25 và Maven 3.9. Maven phải chạy bằng đúng JDK 25. Ví dụ PowerShell trên máy hiện tại:

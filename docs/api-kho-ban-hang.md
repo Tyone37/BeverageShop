@@ -17,6 +17,8 @@ Các API này đã được nối vào [giao diện nghiệp vụ](giao-dien-ngh
 | DELETE | `/api/cart/items/{itemId}` | Xóa dòng khỏi giỏ | MANAGER, STAFF |
 | POST | `/api/checkout/review` | Lập báo giá và lưu mã xác nhận, không trừ kho | MANAGER, STAFF |
 | POST | `/api/checkout/confirm` | `{requestKey, quoteVersion}`; thanh toán tiền mặt mô phỏng | MANAGER, STAFF |
+| POST | `/api/checkout/cancel` | `{requestKey, quoteVersion, reason}`; ghi nhận đơn OPEN → CANCELED trước thanh toán | MANAGER, STAFF, đúng chủ báo giá |
+| POST | `/api/orders/{id}/cancel` | `{reason}`; hủy đơn OPEN đã lưu | STAFF: đơn của mình; MANAGER: mọi đơn |
 
 `itemId` là ProductIdentifier trả từ `/api/sale-items`, khác mã kinh doanh như `DEMO-COCA330`. `beverageId` có cùng định danh ProductIdentifier nhưng chỉ nhận đồ uống lẻ. Số lượng là số nguyên từ 1 đến 2.147.483.647, đồng thời mọi phép cộng/nhân định lượng phải nằm trong phạm vi int. Để bỏ món phải dùng DELETE; không dùng số lượng 0 hoặc âm.
 
@@ -98,7 +100,7 @@ console.log(await api('checkout/confirm', 'POST', confirmation)); // Cùng order
 
 Trong mã Java, gọi `checkoutService.review(cart)` rồi `checkoutService.confirm(cart, requestKey, quoteVersion)` qua Spring bean để nhận transaction proxy. Không gọi bằng `new CheckoutService(...)` trong controller và không gắn `@Transactional` bao ngoài controller rồi xóa Cart trước khi commit. Không dùng `Cart.getPrice()` cho tổng giỏ rỗng vì Salespoint mặc định trả 0 EUR; lấy `CartSummary.total()`.
 
-Đơn của ứng dụng là `BeverageOrder extends Order`; Product/Beverage/Combo vẫn do Catalog Salespoint quản lý, UniqueInventoryItem vẫn là bản ghi kho thật, trạng thái OPEN → PAID → COMPLETED vẫn qua `OrderManagement`. OPEN tồn tại bên trong giao dịch chốt đơn, không lưu đơn nháp ra ngoài khi có lỗi. Nhánh này chưa cung cấp màn hình/luồng lưu và hủy đơn nháp riêng.
+Đơn của ứng dụng là `BeverageOrder extends Order`; Product/Beverage/Combo vẫn do Catalog Salespoint quản lý, UniqueInventoryItem vẫn là bản ghi kho thật. Hai nhánh OPEN → PAID → COMPLETED và OPEN → CANCELED đều qua `OrderManagement`. Review chỉ lưu báo giá; chọn hủy tạo OPEN, snapshot rồi chuyển CANCELED nguyên tử. Không lưu đơn nháp kéo dài ngoài giao dịch. Chi tiết giao thức hủy, quyền và dấu vết ở [Hủy đơn OPEN](huy-don-open.md).
 
 Các bảng mở rộng gồm `stock_receipt`, `combo_item`, `checkout_request`, `sale_line_snapshot`, `sold_component`. Theo chiến lược kế thừa mặc định SINGLE_TABLE của Salespoint, Beverage/Combo nằm chung bảng `product`; BeverageOrder nằm chung bảng `orders`. `sale_line_snapshot` có khóa ghép `(order_id,item_id)` và liên kết duy nhất tới OrderLine. `sold_component` có khóa ngoại ghép tới snapshot, unique theo `(order_id,item_id,beverage_code)`; mã/tên/định lượng được chụp lại và không đọc từ danh mục hiện tại khi hiển thị lịch sử.
 

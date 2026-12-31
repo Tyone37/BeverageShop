@@ -32,7 +32,8 @@ Trang chủ và thanh điều hướng dùng chung có lối vào các màn trê
 - Mặt hàng/combo trong giỏ vừa ngừng bán có thể khiến API tổng giỏ từ chối trả dữ liệu. Nút “Bỏ các mặt hàng đã ngừng bán” đọc lại danh mục, gọi DELETE cho các mã không còn khả dụng và giữ các dòng khác; xử lý được cả sau khi tải lại trang.
 - Nếu không nhận được kết quả confirm (mất kết nối, phản hồi không đọc được hoặc lỗi chưa xác định): giữ đúng requestKey/quoteVersion trong sessionStorage theo người dùng, khóa thao tác đổi giỏ và cho kiểm tra lại cùng giao dịch. Tải lại trang cũng khôi phục lần xác nhận đó. Không tự review để sinh giao dịch khác khi kết quả cũ chưa rõ.
 - Khi nhập kho, người nhập/thời gian lấy từ phản hồi máy chủ. Phiếu của người đang đăng nhập hiển thị username; người nhập khác hiển thị mã định danh do API trả. Không tạo tên người nhập suy đoán.
-- “Quay lại giỏ” chỉ đóng bước xem báo giá trước khi xác nhận. Đây không phải chức năng hủy đơn OPEN → CANCELED; API hiện tại không có luồng lưu/hủy đơn nháp và nhánh giao diện không tự thêm nghiệp vụ này.
+- “Quay lại giỏ” chỉ đóng bước xem báo giá, không lưu đơn. “Hủy đơn trước thanh toán” yêu cầu lý do và xác nhận riêng, gọi `/api/checkout/cancel` để lưu OPEN → CANCELED cùng chi tiết lịch sử; không thanh toán, không trừ kho và không tính doanh thu. Chi tiết đơn OPEN đã lưu có biểu mẫu hủy qua `/api/orders/{id}/cancel`. Đơn PAID/COMPLETED không được hủy. Xem [quy tắc hủy đơn](huy-don-open.md).
+- Nếu mất phản hồi khi hủy: sessionStorage giữ thêm thao tác `cancel` và lý do; nút “Kiểm tra lại lệnh hủy” gửi lại cùng mã, kể cả sau reload. Báo giá thay đổi vẫn giữ ý định hủy và yêu cầu người bán xác nhận lại.
 
 ## Chạy thử bằng trình duyệt
 
@@ -68,6 +69,6 @@ mvn -B -ntp clean verify
 
 Ảnh Selenium ở `target/business-screenshots`, kết quả JUnit ở `target/surefire-reports`; không đưa target vào Git. Các phép thử này dùng H2 và Chrome, không thay thế việc xác minh MySQL. Tài liệu Word/PDF gốc chưa được sửa; khi chốt nộp cần cập nhật ảnh và sơ đồ controller giao diện theo mã đã tích hợp.
 
-Kết quả chạy toàn bộ `mvn -B -ntp clean verify` bằng JDK 25.0.4 và Maven 3.9.16: **91 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua; BUILD SUCCESS**, đóng gói executable JAR thành công. Gồm 79 ca của develop và 12 ca mới (4 `BusinessPageTest`, 8 `BusinessUiBrowserTest`). Selenium đã chạy cả các chức năng cũ và mới; các ca mới gọi API thật qua trình duyệt với dữ liệu H2 riêng.
+Kết quả giai đoạn giao diện trước khi bổ sung hủy đơn, chạy toàn bộ `mvn -B -ntp clean verify` bằng JDK 25.0.4 và Maven 3.9.16: **91 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua; BUILD SUCCESS**, đóng gói executable JAR thành công. Gồm 79 ca của develop và 12 ca mới (4 `BusinessPageTest`, 8 `BusinessUiBrowserTest`). Selenium đã chạy cả các chức năng cũ và mới; các ca mới gọi API thật qua trình duyệt với dữ liệu H2 riêng. Kiểm thử phần hủy bổ sung được ghi tại [Hủy đơn OPEN](huy-don-open.md).
 
 Đã chạy riêng JAR đóng gói với profile demo và H2 bộ nhớ độc lập, kiểm tra các màn danh mục, form đồ uống/combo, kho, nhập hàng, quầy và xem lại báo giá ở desktop và viewport 390 px. Có 13 ảnh tại `target/ui-preview`; các trang không tràn ngang toàn trang (bảng rộng cuộn trong vùng bảng). Giá combo trên form hiển thị 32000 thay cho 3.2E+4. Dữ liệu trong ảnh là dữ liệu demo, không phải dữ liệu bán hàng của người dùng. Các tiến trình kiểm thử/preview đã được tắt.

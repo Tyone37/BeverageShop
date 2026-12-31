@@ -15,6 +15,8 @@ import org.javamoney.moneta.Money;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.salespointframework.inventory.UniqueInventoryItem;
+import org.salespointframework.order.Order;
+import org.salespointframework.order.OrderManagement;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.useraccount.Password.UnencryptedPassword;
 import org.salespointframework.useraccount.Role;
@@ -31,6 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.oosd.beverageshop.catalog.*;
 import vn.edu.oosd.beverageshop.combo.*;
 import vn.edu.oosd.beverageshop.inventory.BeverageInventory;
+import vn.edu.oosd.beverageshop.order.*;
+import org.salespointframework.time.BusinessTime;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -43,6 +47,10 @@ class SalesApiTest {
     @Autowired BeverageInventory inventory;
     @Autowired UserAccountManagement users;
     @Autowired TransactionTemplate transactions;
+    @Autowired OrderManagement<Order> orders;
+    @Autowired OrderCancellationRepository cancellations;
+    @Autowired SaleLineSnapshotRepository snapshots;
+    @Autowired BusinessTime time;
     Beverage coke;
     Beverage sprite;
     Combo combo;
@@ -66,6 +74,112 @@ class SalesApiTest {
             inventory.save(new UniqueInventoryItem(coke, Quantity.of(20)));
             inventory.save(new UniqueInventoryItem(sprite, Quantity.of(15)));
         });
+    }
+
+    @Test
+    void cancelsReviewedSaleKeepsNewCartOnReplayAndExcludesRevenue() throws Exception {
+        var session = new MockHttpSession();
+        add(session, combo.getId().toString(), 2);
+        String quote = review(session);
+        String request = cancellation(quote);
+        String canceled = mvc.perform(post("/api/checkout/cancel").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELED"))
+                .andExpect(jsonPath("$.total").value(64000)).andReturn().getResponse().getContentAsString();
+        String orderId = JsonPath.read(canceled, "$.orderId");
+        mvc.perform(get("/api/cart").session(session)).andExpect(jsonPath("$.lines").isEmpty());
+        mvc.perform(get("/orders/" + orderId)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Đã hủy")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Khách đổi ý")));
+        add(session, coke.getId().toString(), 1);
+        mvc.perform(post("/api/checkout/cancel").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value(orderId)).andExpect(jsonPath("$.replayed").value(true));
+        mvc.perform(get("/api/cart").session(session)).andExpect(jsonPath("$.lines.length()").value(1));
+        mvc.perform(post("/api/checkout/confirm").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(confirmation(quote)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_NOT_CANCELABLE"));
+        // Cả báo cáo ngày/tháng đều không có mã đơn hủy.
+        mvc.perform(get("/statistics").param("date", time.getTime().toLocalDate().toString()).with(user("api-manager").roles("MANAGER")))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(orderId))));
+        mvc.perform(get("/statistics").param("period", "month").param("month", java.time.YearMonth.from(time.getTime()).toString())
+                        .with(user("api-manager").roles("MANAGER")))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(orderId))));
+        assertThat(stock()).isEqualTo(20);
+    }
+
+    @Test
+    void persistedOpenCancellationEnforcesOwnerAndManagerAndRejectsPaid() throws Exception {
+        String id = openOrder();
+        mvc.perform(get("/orders/" + id)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"order-cancel-form\"")));
+        mvc.perform(post("/api/orders/" + id + "/cancel").with(user("api-other").roles("STAFF")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Khách đổi ý\"}"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+        mvc.perform(post("/api/orders/" + id + "/cancel").with(user("api-manager").roles("MANAGER")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Quản lý hủy\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELED"));
+        mvc.perform(post("/api/orders/" + id + "/cancel").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Thử lại\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(true));
+        assertThat(cancellations.findById(id).orElseThrow().getCanceledBy()).isEqualTo("api-manager");
+        String paid = openOrder();
+        transactions.executeWithoutResult(status -> {
+            var order = orders.get(Order.OrderIdentifier.of(paid)).orElseThrow();
+            order.setPaymentMethod(org.salespointframework.payment.Cash.CASH);
+            orders.payOrder(order);
+        });
+        mvc.perform(post("/api/orders/" + paid + "/cancel").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Thử hủy\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_NOT_CANCELABLE"));
+        assertThat(cancellations.findById(paid)).isEmpty();
+        assertThat(stock()).isEqualTo(20);
+    }
+
+    @Test
+    void cancellationRequiresCsrfValidReasonVersionAndActiveSeller() throws Exception {
+        var session = new MockHttpSession();
+        add(session, coke.getId().toString(), 1);
+        String quote = review(session);
+        mvc.perform(post("/api/checkout/cancel").session(session).contentType(MediaType.APPLICATION_JSON).content(cancellation(quote)))
+                .andExpect(status().isForbidden());
+        for (String reason : List.of("", "   ", "x".repeat(256))) {
+            mvc.perform(post("/api/checkout/cancel").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                            .content(confirmation(quote).replace("}", ",\"reason\":\"" + reason + "\"}")))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/checkout/cancel").session(session).with(user("api-other").roles("STAFF")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(cancellation(quote)))
+                .andExpect(status().isForbidden());
+        var seller = users.findByUsername("api-staff").orElseThrow(); seller.setEnabled(false); users.save(seller);
+        mvc.perform(post("/api/checkout/cancel").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(cancellation(quote)))
+                .andExpect(status().isForbidden());
+        assertThat(stock()).isEqualTo(20);
+    }
+
+    @Test
+    void cancellationRequotesAfterPriceChangeAndRejectsCompletedSale() throws Exception {
+        var session = new MockHttpSession();
+        add(session, coke.getId().toString(), 1);
+        String quote = review(session);
+        transactions.executeWithoutResult(status -> {
+            var updated = beverages.findById(coke.getId()).orElseThrow(); updated.changePrice(Money.of(15000, "VND")); beverages.save(updated);
+        });
+        String refreshed = mvc.perform(post("/api/checkout/cancel").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(cancellation(quote)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTE_CHANGED"))
+                .andExpect(jsonPath("$.quote.total").value(15000)).andReturn().getResponse().getContentAsString();
+        String newQuote = "{\"requestKey\":\"" + JsonPath.read(refreshed, "$.quote.requestKey")
+                + "\",\"quoteVersion\":\"" + JsonPath.read(refreshed, "$.quote.quoteVersion") + "\"}";
+        mvc.perform(post("/api/checkout/confirm").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(newQuote))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/checkout/cancel").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(cancellation(newQuote)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_NOT_CANCELABLE"));
+        assertThat(stock()).isEqualTo(19);
+    }
+
+    private String openOrder() {
+        return transactions.execute(status -> OrderTestFixtures.open(orders, snapshots,
+                users.findByUsername("api-staff").orElseThrow(), coke));
+    }
+
+    private String cancellation(String quote) {
+        return confirmation(quote).replace("}", ",\"reason\":\"Khách đổi ý\"}");
     }
 
     @Test

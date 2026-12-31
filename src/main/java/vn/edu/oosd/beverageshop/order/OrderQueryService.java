@@ -26,10 +26,12 @@ public class OrderQueryService {
     private final SaleLineSnapshotRepository snapshots;
     private final CurrentActor actor;
     private final UserAccountManagement users;
+    private final OrderCancellationRepository cancellations;
 
     public OrderQueryService(OrderManagement<Order> orders, SaleLineSnapshotRepository snapshots,
-                             CurrentActor actor, UserAccountManagement users) {
+                             CurrentActor actor, UserAccountManagement users, OrderCancellationRepository cancellations) {
         this.orders = orders; this.snapshots = snapshots; this.actor = actor; this.users = users;
+        this.cancellations = cancellations;
     }
 
     public List<Summary> visibleOrders(String query) {
@@ -62,7 +64,9 @@ public class OrderQueryService {
         if (lines.size() != order.getOrderLines().stream().count()) {
             throw new BusinessException("ORDER_HISTORY_UNAVAILABLE", "Đơn hàng thiếu dữ liệu lịch sử; vui lòng liên hệ quản lý.");
         }
-        return new Detail(summary(order), lines);
+        var cancellation = cancellations.findById(order.getId().toString())
+                .map(record -> new Cancellation(record.getReason(), record.getCanceledBy(), record.getCanceledAt())).orElse(null);
+        return new Detail(summary(order), lines, order.isOpen(), cancellation);
     }
 
     /** Kỳ thống kê [start, end): không đếm lại đơn đúng 00:00 của kỳ tiếp theo. */
@@ -95,7 +99,8 @@ public class OrderQueryService {
     private BusinessException missing() { return new BusinessException("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng trong phạm vi bạn được xem."); }
 
     public record Summary(String id, LocalDateTime createdAt, String seller, String status, BigDecimal total) {}
-    public record Detail(Summary order, List<Line> lines) {}
+    public record Detail(Summary order, List<Line> lines, boolean cancellable, Cancellation cancellation) {}
+    public record Cancellation(String reason, String canceledBy, LocalDateTime canceledAt) {}
     public record Line(String name, BigDecimal unitPrice, int quantity, List<Component> components) {
         public BigDecimal total() { return unitPrice.multiply(BigDecimal.valueOf(quantity)); }
     }
