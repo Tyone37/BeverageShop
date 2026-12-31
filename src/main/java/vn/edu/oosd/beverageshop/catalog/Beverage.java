@@ -9,7 +9,7 @@ import javax.money.MonetaryAmount;
 
 @Entity
 public class Beverage extends SellableItem {
-    @Column(unique = true, length = 30)
+    @Column(unique = true, length = 30, updatable = false)
     private String code;
     @Enumerated(EnumType.STRING)
     private BeverageType type;
@@ -24,11 +24,16 @@ public class Beverage extends SellableItem {
     public Beverage(String code, String name, MonetaryAmount price, BeverageType type,
                     String brand, int volumeMl, PackagingType packaging) {
         super(name, price);
-        this.code = requireText(code);
-        this.brand = requireText(brand);
-        if (this.code.length() > 30 || this.brand.length() > 100 || volumeMl <= 0) {
-            throw new IllegalArgumentException("Mã tối đa 30 ký tự, thương hiệu tối đa 100 ký tự và dung tích phải dương");
+        this.code = ProductCode.normalize(code);
+        describe(type, brand, volumeMl, packaging);
+    }
+
+    void describe(BeverageType type, String brand, int volumeMl, PackagingType packaging) {
+        String label = requireText(brand);
+        if (label.length() > 100 || volumeMl <= 0) {
+            throw new IllegalArgumentException("Thương hiệu tối đa 100 ký tự và dung tích phải dương");
         }
+        this.brand = label;
         this.type = Objects.requireNonNull(type);
         this.packaging = Objects.requireNonNull(packaging);
         this.volumeMl = volumeMl;

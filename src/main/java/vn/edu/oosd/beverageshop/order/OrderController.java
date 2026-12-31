@@ -39,7 +39,9 @@ public class OrderController {
     }
 
     @GetMapping("/sale-items")
-    public List<QuotedLine> offeredItems() { return carts.offeredItems(); }
+    public List<QuotedLine> offeredItems(@RequestParam(defaultValue = "") String q) {
+        return carts.offeredItems(q);
+    }
 
     @PostMapping("/cart/items")
     public CartView add(@Valid @RequestBody AddItem input, HttpSession session) {

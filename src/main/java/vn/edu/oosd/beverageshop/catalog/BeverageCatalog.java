@@ -1,8 +1,7 @@
 package vn.edu.oosd.beverageshop.catalog;
 
 import java.util.Optional;
-import org.salespointframework.catalog.Catalog;
 
-public interface BeverageCatalog extends Catalog<Beverage> {
+public interface BeverageCatalog extends SearchableCatalog<Beverage> {
     Optional<Beverage> findByCode(String code);
 }
