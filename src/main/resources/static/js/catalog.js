@@ -1,4 +1,4 @@
-import {api, el, id, manager, beverageTypes, packagingTypes, money, decimalText, quantity, price, notice, showError,
+import {api, el, id, manager, beverageTypes, packagingTypes, money, decimalText, bindPrice, quantity, price, notice, showError,
     clearNotice, loaded, button, busy, emptyRow, stateBadge, consumeFlash, saved, searchEvents, statusAction} from './shop-api.js';
 
 async function list() {
@@ -58,6 +58,7 @@ async function form() {
             form.elements[key].value = key === 'price' ? decimalText(item[key]) : String(item[key]);
         }
     }
+    bindPrice(form.elements.price);
     loaded(); form.hidden = false;
     form.addEventListener('submit', async event => {
         event.preventDefault(); clearNotice();

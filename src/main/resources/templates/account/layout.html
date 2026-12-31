@@ -3,13 +3,20 @@
 <head th:fragment="head(title)">
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' · BeverageShop'">BeverageShop</title>
+  <script>(function(){try{var s=localStorage.getItem('bs-theme');var d=s==='dark'||(!s&&matchMedia('(prefers-color-scheme:dark)').matches);if(d)document.documentElement.dataset.theme='dark';}catch(e){}})();</script>
   <link rel="stylesheet" th:href="@{/css/app.css}">
   <link rel="stylesheet" th:href="@{/css/business.css}">
 </head>
 <body>
 <header class="shop-header" th:fragment="header">
-  <a class="brand" th:href="@{/}">BeverageShop</a>
+  <a class="brand" th:href="@{/}">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V7Z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/><path d="M7 21h8"/></svg>
+    </span>
+    <span>BeverageShop</span>
+  </a>
   <nav class="shop-nav" aria-label="Chức năng cửa hàng" th:if="${shopUser != null}">
+    <span class="nav-indicator" aria-hidden="true"></span>
     <a th:href="@{/sales}" th:attr="aria-current=${shopSection == 'sales' or shopSection == 'cart' ? 'page' : null}">Bán hàng</a>
     <a th:href="@{/beverages}" th:attr="aria-current=${shopSection == 'beverages' ? 'page' : null}">Đồ uống</a>
     <a th:href="@{/combos}" th:attr="aria-current=${shopSection == 'combos' ? 'page' : null}">Combo</a>
@@ -18,7 +25,91 @@
     <a th:if="${shopUser.manager}" th:href="@{/statistics}" th:attr="aria-current=${shopSection == 'statistics' ? 'page' : null}">Doanh thu</a>
     <a th:if="${shopUser.manager}" th:href="@{/accounts}" th:attr="aria-current=${shopSection == 'accounts' ? 'page' : null}">Nhân viên</a>
   </nav>
-  <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Đăng xuất</button></form>
+  <div class="header-controls">
+    <button type="button" class="theme-toggle" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng / tối"
+            onclick="(function(){var r=document.documentElement;var n=r.dataset.theme==='dark'?'light':'dark';if(n==='dark')r.dataset.theme='dark';else delete r.dataset.theme;try{localStorage.setItem('bs-theme',n);}catch(e){}})()">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+    </button>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Đăng xuất</button></form>
+  </div>
+  <div class="mobile-capsule-wrap" th:if="${shopUser != null}">
+    <nav class="mobile-capsule-nav" aria-label="Điều hướng nhanh">
+      <span class="nav-indicator" aria-hidden="true"></span>
+      <a th:href="@{/sales}" th:attr="aria-current=${shopSection == 'sales' or shopSection == 'cart' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H6"/></svg>
+        <span>Bán hàng</span>
+      </a>
+      <a th:href="@{/beverages}" th:attr="aria-current=${shopSection == 'beverages' or shopSection == 'combos' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V7Z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/></svg>
+        <span>Đồ uống</span>
+      </a>
+      <a th:href="@{/inventory}" th:attr="aria-current=${shopSection == 'inventory' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>
+        <span>Kho hàng</span>
+      </a>
+      <a th:href="@{/orders}" th:attr="aria-current=${shopSection == 'orders' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+        <span>Đơn hàng</span>
+      </a>
+      <a th:if="${shopUser.manager}" th:href="@{/statistics}" th:attr="aria-current=${shopSection == 'statistics' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5m5 5V7m5 9v-8"/></svg>
+        <span>Doanh thu</span>
+      </a>
+    </nav>
+  </div>
+  <script th:if="${shopUser != null}">
+    (function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function setup(sel, key) {
+        var nav = document.querySelector(sel);
+        if (!nav) return;
+        var ind = nav.querySelector('.nav-indicator');
+        var active = nav.querySelector('a[aria-current="page"]');
+        function rect(el) {
+          return { l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+        }
+        function place(r) {
+          ind.style.left = r.l + 'px'; ind.style.top = r.t + 'px';
+          ind.style.width = r.w + 'px'; ind.style.height = r.h + 'px';
+        }
+        nav.querySelectorAll('a').forEach(function(link) {
+          link.addEventListener('click', function() {
+            if (!active || active === link) return;
+            try { sessionStorage.setItem(key, JSON.stringify(rect(active))); } catch (e) {}
+            if (!reduce && nav.offsetWidth > 0) {
+              nav.classList.add('has-indicator', 'nav-spring');
+              place(rect(link));
+            }
+          });
+        });
+        function sync(animate) {
+          if (!active || nav.offsetWidth === 0) return;
+          var target = rect(active);
+          var prev = null;
+          if (animate && !reduce) {
+            try { prev = JSON.parse(sessionStorage.getItem(key) || 'null'); sessionStorage.removeItem(key); } catch (e) {}
+          }
+          nav.classList.add('has-indicator');
+          if (prev && (prev.l !== target.l || prev.t !== target.t || prev.w !== target.w)) {
+            nav.classList.remove('nav-spring');
+            place(prev);
+            void ind.offsetWidth;
+            nav.classList.add('nav-spring');
+            place(target);
+          } else {
+            nav.classList.remove('nav-spring');
+            place(target);
+          }
+        }
+        sync(true);
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function(){ sync(false); }); }
+        window.addEventListener('resize', function(){ sync(false); });
+      }
+      setup('.shop-nav', 'bs-nav-prev');
+      setup('.mobile-capsule-nav', 'bs-mnav-prev');
+    })();
+  </script>
 </header>
 <div th:fragment="profileFields">
   <label for="lastName">Họ và tên đệm</label><input id="lastName" th:field="*{lastName}" maxlength="100" autocomplete="family-name" required>
