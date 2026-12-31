@@ -10,6 +10,7 @@ import tools.jackson.core.JacksonException;
 import vn.edu.oosd.beverageshop.combo.ComboController;
 import vn.edu.oosd.beverageshop.shared.ApiExceptionHandler.ApiError;
 
+/** Bộ xử lý ngoại lệ xác thực dữ liệu cho các API quản lý danh mục đồ uống và combo. */
 @Order(0)
 @RestControllerAdvice(assignableTypes = {CatalogController.class, ComboController.class})
 class CatalogValidationHandler {

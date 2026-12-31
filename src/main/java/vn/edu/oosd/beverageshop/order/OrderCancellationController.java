@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.*;
 
+/** Controller REST tiếp nhận yêu cầu hủy đơn hàng ở trạng thái OPEN theo mã đơn. */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderCancellationController {

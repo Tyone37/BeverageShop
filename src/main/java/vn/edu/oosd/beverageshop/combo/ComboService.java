@@ -15,6 +15,7 @@ import vn.edu.oosd.beverageshop.catalog.*;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 import vn.edu.oosd.beverageshop.shared.Vnd;
 
+/** Dịch vụ nghiệp vụ quản lý combo đồ uống, kiểm tra điều kiện thành phần đang bán và tổng định lượng hợp lệ. */
 @Service
 @Validated
 @Transactional

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.catalog.CatalogService.Details;
 import vn.edu.oosd.beverageshop.catalog.CatalogService.Form;
 
+/** Controller REST cung cấp API tra cứu, thêm, cập nhật giá và đổi trạng thái kinh doanh đồ uống. */
 @RestController
 @RequestMapping("/api/beverages")
 public class CatalogController {

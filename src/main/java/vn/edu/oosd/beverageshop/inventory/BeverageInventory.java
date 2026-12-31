@@ -8,6 +8,7 @@ import org.salespointframework.inventory.UniqueInventoryItem;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+/** Kho tồn kho mở rộng {@link org.salespointframework.inventory.UniqueInventory} với truy vấn khóa bi quan {@code PESSIMISTIC_WRITE}. */
 public interface BeverageInventory extends UniqueInventory<UniqueInventoryItem> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from UniqueInventoryItem i where i.product.id = :productId")

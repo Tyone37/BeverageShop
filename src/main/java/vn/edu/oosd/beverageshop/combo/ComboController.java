@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.combo.ComboService.Details;
 import vn.edu.oosd.beverageshop.combo.ComboService.Form;
 
+/** Controller REST cung cấp API tra cứu, tạo, cập nhật và ngừng/mở lại kinh doanh combo đồ uống. */
 @RestController
 @RequestMapping("/api/combos")
 public class ComboController {

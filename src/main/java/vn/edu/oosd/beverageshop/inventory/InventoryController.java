@@ -7,6 +7,7 @@ import java.util.List;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.springframework.web.bind.annotation.*;
 
+/** Controller REST cung cấp API xem tồn kho hiện tại, nhập hàng và tra cứu lịch sử phiếu nhập. */
 @RestController
 @RequestMapping("/api/inventory")
 public class InventoryController {

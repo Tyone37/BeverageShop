@@ -42,7 +42,10 @@ class DemoDataInitializerTest {
             inventory.save(item);
         });
         initializer.initialize();
-        assertThat(beverages.findAll()).hasSize(2);
+        assertThat(beverages.findAll()).hasSize(5);
+        assertThat(beverages.findByCode("DEMO-COCA600")).isPresent();
+        assertThat(beverages.findByCode("DEMO-TEA450")).isPresent();
+        assertThat(beverages.findByCode("DEMO-COFFEE240")).isPresent();
         assertThat(combos.findAll()).hasSize(1);
         assertThat(inventory.findByProduct(coke).orElseThrow().getQuantity().getAmount()).isEqualByComparingTo("19");
     }

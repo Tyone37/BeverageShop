@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.account.CurrentActor;
 
+/** Controller MVC phục vụ màn hình báo cáo thống kê doanh thu theo ngày và tháng cho quản lý. */
 @Controller
 @RequestMapping("/statistics")
 public class StatisticsController {

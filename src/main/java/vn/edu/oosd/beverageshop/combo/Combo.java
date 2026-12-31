@@ -11,6 +11,7 @@ import javax.money.MonetaryAmount;
 import vn.edu.oosd.beverageshop.catalog.Beverage;
 import vn.edu.oosd.beverageshop.catalog.SellableItem;
 
+/** Thực thể combo đồ uống kế thừa {@link SellableItem}, gồm danh sách {@link ComboItem} với tổng từ hai đơn vị đồ uống trở lên. */
 @Entity
 public class Combo extends SellableItem {
     @ElementCollection

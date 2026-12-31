@@ -7,6 +7,7 @@ import jakarta.persistence.JoinColumn;
 import java.util.Objects;
 import vn.edu.oosd.beverageshop.catalog.Beverage;
 
+/** Đối tượng giá trị nhúng biểu diễn một đồ uống thành phần và số lượng đơn vị trong một combo. */
 @Embeddable
 public class ComboItem {
     @ManyToOne(optional = false, fetch = FetchType.LAZY)

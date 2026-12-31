@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.oosd.beverageshop.account.CurrentActor;
 import vn.edu.oosd.beverageshop.order.OrderQueryService;
 
+/** Dịch vụ tổng hợp số đơn hoàn tất và doanh thu theo ngày/tháng chỉ từ các đơn ở trạng thái COMPLETED (BR-18). */
 @Service
 @Transactional(readOnly = true)
 @PreAuthorize("hasRole('MANAGER')")
