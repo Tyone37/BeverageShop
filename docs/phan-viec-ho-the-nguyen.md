@@ -10,8 +10,9 @@
 | 2 | FR-12, UC-04: tra cứu danh sách/chi tiết đơn theo quyền, đọc snapshot lịch sử | Đã triển khai trên `feature/nguyen-order-history` |
 | 3 | EX-02, UC-09, BR-18: số đơn và doanh thu ngày/tháng, chỉ COMPLETED, chỉ MANAGER | Đã triển khai trên `feature/nguyen-revenue-statistics` |
 | 4 | Tích hợp giao diện các nghiệp vụ còn lại theo phân công thống nhất của nhóm | Chưa triển khai; không tự nhận phần bán hàng của Toàn |
-| 5a | D04: kiểm thử tích hợp và phân quyền trên bản chung | Đã bổ sung `SystemIntegrationTest`; xem [D04](D04-kiem-thu-tich-hop.md) |
-| 5b | D05: dữ liệu mẫu, hướng dẫn chạy và minh chứng báo cáo | Có nền tảng; chưa chốt bàn giao, thực hiện sau khi push D04 |
+| 5a | D04: kiểm thử tích hợp và phân quyền trên bản chung | Có `SystemIntegrationTest` và 8 ca `ReportAcceptanceTest` đúng Bảng 6.2; xem [D04](D04-kiem-thu-tich-hop.md) |
+| 5b | D05: dữ liệu mẫu và hướng dẫn cài đặt/chạy demo | Đã có bộ mẫu qua profile demo và [hướng dẫn D05](D05-huong-dan-cai-dat-du-lieu-mau.md); kịch bản bán thật để đối chiếu lịch sử/doanh thu |
+| 5c | Minh chứng và kết quả trong báo cáo Word | Đã cập nhật bản `Nhóm 5 - Báo cáo tổng kết - D04-D05.docx` trong docs; giữ file gốc. Chưa nghiệm thu đầy đủ luồng thủ công 7 bước |
 
 Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Không ghi nhận các mốc còn lại là hoàn tất. Các tài liệu Word gốc chỉ dùng để đối chiếu, chưa chỉnh sửa nội dung hay kết quả kiểm thử trong đó.
 
