@@ -3,6 +3,7 @@ package vn.edu.oosd.beverageshop.catalog;
 import java.util.Locale;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 
+/** Tiện ích chuẩn hóa, kiểm tra tính bất biến và xử lý trùng mã kinh doanh sản phẩm. */
 public final class ProductCode {
     private ProductCode() {}
 

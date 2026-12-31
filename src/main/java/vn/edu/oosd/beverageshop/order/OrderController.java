@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -81,11 +82,21 @@ public class OrderController {
 
     @PostMapping("/checkout/confirm")
     public ResponseEntity<?> confirm(@Valid @RequestBody ConfirmSale input, HttpSession session) {
+        return finish(input, null, session);
+    }
+
+    @PostMapping("/checkout/cancel")
+    public ResponseEntity<?> cancel(@Valid @RequestBody CancelSale input, HttpSession session) {
+        return finish(new ConfirmSale(input.requestKey(), input.quoteVersion()), input.reason(), session);
+    }
+
+    private ResponseEntity<?> finish(ConfirmSale input, String reason, HttpSession session) {
         SaleSession state = state(session);
         synchronized (state) {
             Cart cart = cart(state);
             try {
-                var completed = checkout.confirm(cart, input.requestKey(), input.quoteVersion());
+                var completed = reason == null ? checkout.confirm(cart, input.requestKey(), input.quoteVersion())
+                        : checkout.cancel(cart, input.requestKey(), input.quoteVersion(), reason);
                 // Proxy service đã commit tại đây. Retry không được xóa giỏ mua mới.
                 if (!completed.replayed()) cart.clear();
                 return ResponseEntity.ok(completed);
@@ -117,6 +128,8 @@ public class OrderController {
     public record AddItem(@NotBlank String itemId, @Positive int quantity) {}
     public record UpdateQuantity(@Positive int quantity) {}
     public record ConfirmSale(@NotNull UUID requestKey, @NotNull UUID quoteVersion) {}
+    public record CancelSale(@NotNull UUID requestKey, @NotNull UUID quoteVersion,
+                             @NotBlank @Size(max = 255) String reason) {}
     public record CartView(List<QuotedLine> lines, BigDecimal total, String currency) {}
     public record Requote(String code, String message, SaleQuote quote) {}
 }

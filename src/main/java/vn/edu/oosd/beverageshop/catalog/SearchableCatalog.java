@@ -5,6 +5,7 @@ import org.salespointframework.catalog.Catalog;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.NoRepositoryBean;
 
+/** Giao diện mở rộng hỗ trợ tìm kiếm không phân biệt hoa thường theo mã hoặc tên sản phẩm. */
 @NoRepositoryBean
 public interface SearchableCatalog<T extends SellableItem> extends Catalog<T> {
     // Salespoint dùng chung bảng Product. Mã tra cứu combo cũ vẫn nằm ở cột code.

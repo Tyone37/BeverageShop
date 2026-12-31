@@ -7,6 +7,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 
+/** Controller MVC phục vụ giao diện tra cứu danh sách và chi tiết lịch sử đơn hàng theo phân quyền. */
 @Controller
 @RequestMapping("/orders")
 public class OrderHistoryController {

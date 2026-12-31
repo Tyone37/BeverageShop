@@ -45,6 +45,9 @@ class CheckoutServiceTest {
     @Autowired UserAccountManagement users;
     @Autowired TransactionTemplate transactions;
     @Autowired CheckoutRequestRepository requests;
+    @MockitoSpyBean OrderCancellationRepository cancellations;
+    @Autowired OrderCancellationService cancellation;
+    @Autowired org.salespointframework.time.BusinessTime time;
     @MockitoSpyBean OrderManagement<Order> orders;
     @MockitoSpyBean SaleLineSnapshotRepository snapshots;
     Beverage coke;
@@ -69,6 +72,131 @@ class CheckoutServiceTest {
             inventory.save(new UniqueInventoryItem(coke, Quantity.of(20)));
             inventory.save(new UniqueInventoryItem(sprite, Quantity.of(15)));
         });
+    }
+
+    @Test
+    void cancellationRollsBackOrderSnapshotsAndRequestWhenAuditFails() {
+        Cart cart = mixedCart();
+        var quote = checkout.review(cart);
+        long before = orderCount();
+        long snapshotCount = snapshots.count();
+        doThrow(new IllegalStateException("Lỗi lưu dấu vết giả lập")).when(cancellations).saveAndFlush(any());
+        assertThatIllegalStateException().isThrownBy(() -> checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+        assertRolledBack(cart, quote, before, snapshotCount);
+    }
+
+    @Test
+    void expiredCancellationDoesNotCreateAnOrder() {
+        Cart cart = mixedCart();
+        var quote = checkout.review(cart);
+        long before = orderCount();
+        try {
+            time.forward(java.time.Duration.ofMinutes(31));
+            assertBusiness("QUOTE_EXPIRED", () -> checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+            assertThat(orderCount()).isEqualTo(before);
+            assertThat(stock(coke)).isEqualTo(20);
+        } finally { time.reset(); }
+    }
+
+    @Test
+    void duplicatePersistedOpenCancellationReadsStatusAfterWaitingForLock() throws Exception {
+        String id = transactions.execute(status -> OrderTestFixtures.open(orders, snapshots,
+                users.findByUsername("checkout-staff").orElseThrow(), coke));
+        var results = concurrently(() -> cancellation.cancel(id, "Khách đổi ý"), () -> cancellation.cancel(id, "Khách đổi ý"));
+        var canceled = results.stream().map(CheckoutService.CheckoutResult.class::cast).toList();
+        assertThat(canceled).extracting(CheckoutService.CheckoutResult::replayed).containsExactlyInAnyOrder(false, true);
+        assertThat(canceled).extracting(CheckoutService.CheckoutResult::status).containsOnly("CANCELED");
+        assertThat(stock(coke)).isEqualTo(20);
+    }
+
+    @Test
+    void cancelsOpenWithSnapshotsWithoutPaymentOrStockEvenWhenInsufficient() {
+        setStock(coke, 0);
+        Cart cart = mixedCart();
+        var quote = checkout.review(cart);
+        long before = orderCount();
+        var result = checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "  Khách đổi ý  ");
+        assertThat(result.status()).isEqualTo("CANCELED");
+        assertThat(result.total()).isEqualByComparingTo("76000");
+        assertThat(orderCount()).isEqualTo(before + 1);
+        assertThat(stock(coke)).isZero();
+        assertThat(stock(sprite)).isEqualTo(15);
+        assertThat(snapshots.findByIdOrderId(result.orderId())).hasSize(2);
+        var audit = cancellations.findById(result.orderId()).orElseThrow();
+        assertThat(audit.getReason()).isEqualTo("Khách đổi ý");
+        assertThat(audit.getCanceledBy()).isEqualTo("checkout-staff");
+        assertThat(audit.getCanceledAt()).isNotNull();
+        verify(orders, never()).payOrder(any());
+        verify(orders, never()).completeOrder(any());
+        cart.clear();
+        var replay = checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "Lý do gửi lại");
+        assertThat(replay.orderId()).isEqualTo(result.orderId());
+        assertThat(replay.replayed()).isTrue();
+        assertThat(cancellations.findById(result.orderId()).orElseThrow().getReason()).isEqualTo("Khách đổi ý");
+        assertThat(orderCount()).isEqualTo(before + 1);
+        assertBusiness("ORDER_NOT_CANCELABLE", () -> checkout.confirm(cart, quote.requestKey(), quote.quoteVersion()));
+    }
+
+    @Test
+    void cannotCancelCompletedCheckoutOrUseWrongVersionOwnerOrReason() {
+        Cart cart = singleCart();
+        var quote = checkout.review(cart);
+        assertBusiness("INVALID_CHECKOUT", () -> checkout.cancel(cart, quote.requestKey(), UUID.randomUUID(), "Khách đổi ý"));
+        for (String reason : List.of("", "   ", "x".repeat(256))) {
+            assertThatIllegalArgumentException().isThrownBy(() -> checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), reason));
+        }
+        var previous = SecurityContextHolder.getContext();
+        try {
+            authenticate("checkout-other");
+            assertThatExceptionOfType(AccessDeniedException.class)
+                    .isThrownBy(() -> checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+        } finally { SecurityContextHolder.setContext(previous); }
+        checkout.confirm(cart, quote.requestKey(), quote.quoteVersion());
+        assertBusiness("ORDER_NOT_CANCELABLE", () -> checkout.cancel(cart, quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+        assertThat(stock(coke)).isEqualTo(19);
+    }
+
+    @Test
+    void cancellationDetectsChangedQuoteAndRollsBackWhenFrameworkFails() {
+        Cart cart = mixedCart();
+        var old = checkout.review(cart);
+        carts.add(cart, coke.getId(), 1);
+        assertBusiness("QUOTE_CHANGED", () -> checkout.cancel(cart, old.requestKey(), old.quoteVersion(), "Khách đổi ý"));
+        carts.setQuantity(cart, coke.getId(), 1);
+        long before = orderCount();
+        long snapshotCount = snapshots.count();
+        doReturn(false).when(orders).cancelOrder(any(), any());
+        assertThatIllegalStateException().isThrownBy(() -> checkout.cancel(cart, old.requestKey(), old.quoteVersion(), "Khách đổi ý"));
+        assertRolledBack(cart, old, before, snapshotCount);
+    }
+
+    @Test
+    void concurrentCancelAndPaymentHaveExactlyOneTerminalOutcome() throws Exception {
+        var quote = checkout.review(singleCart());
+        long before = orderCount();
+        var results = concurrently(() -> checkout.confirm(singleCart(), quote.requestKey(), quote.quoteVersion()),
+                () -> checkout.cancel(singleCart(), quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+        var success = results.stream().filter(CheckoutService.CheckoutResult.class::isInstance)
+                .map(CheckoutService.CheckoutResult.class::cast).toList();
+        assertThat(success).hasSize(1);
+        assertThat(results.stream().filter(BusinessException.class::isInstance).map(BusinessException.class::cast))
+                .singleElement().satisfies(error -> assertThat(error.getCode()).isEqualTo("ORDER_NOT_CANCELABLE"));
+        assertThat(orderCount()).isEqualTo(before + 1);
+        assertThat(stock(coke)).isEqualTo(success.getFirst().status().equals("COMPLETED") ? 19 : 20);
+    }
+
+    @Test
+    void concurrentDuplicateCancellationsCreateOneOrderAndOneAudit() throws Exception {
+        var quote = checkout.review(singleCart());
+        long before = orderCount();
+        var results = concurrently(() -> checkout.cancel(singleCart(), quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"),
+                () -> checkout.cancel(singleCart(), quote.requestKey(), quote.quoteVersion(), "Khách đổi ý"));
+        var canceled = results.stream().map(CheckoutService.CheckoutResult.class::cast).toList();
+        assertThat(canceled).extracting(CheckoutService.CheckoutResult::orderId).containsOnly(canceled.getFirst().orderId());
+        assertThat(canceled).extracting(CheckoutService.CheckoutResult::replayed).containsExactlyInAnyOrder(false, true);
+        assertThat(cancellations.findById(canceled.getFirst().orderId())).isPresent();
+        assertThat(orderCount()).isEqualTo(before + 1);
+        assertThat(stock(coke)).isEqualTo(20);
     }
 
     @Test

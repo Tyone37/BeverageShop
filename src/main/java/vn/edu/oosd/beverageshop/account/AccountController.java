@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 
+/** Controller MVC xử lý đăng nhập, trang chủ và quản lý tài khoản nhân viên cho vai trò quản lý. */
 @Controller
 public class AccountController {
     private final AccountService accounts;

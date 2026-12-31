@@ -5,6 +5,7 @@ import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 import java.util.Objects;
 
+/** Khóa chính ghép {@code (order_id, item_id)} cho thực thể {@link SaleLineSnapshot}. */
 @Embeddable
 public class SaleLineSnapshotId implements Serializable {
     @Column(name = "order_id")

@@ -3,6 +3,10 @@ import {api, el, id, money, dateTime, quantity, notice, showError, clearNotice, 
 const dialog = document.querySelector('#checkout-dialog');
 const confirm = document.querySelector('#confirm-sale');
 const close = document.querySelector('#close-review');
+const cancel = document.querySelector('#cancel-sale');
+const cancelForm = document.querySelector('#cancel-sale-form');
+const cancelReason = document.querySelector('#cancel-reason');
+cancelReason.addEventListener('input', () => cancelReason.setCustomValidity(''));
 const pendingKey = 'shop.pending-sale.' + document.body.dataset.username;
 let cart = {lines: [], total: '0'};
 let cartHealthy = false;
@@ -12,6 +16,7 @@ let combos = new Map();
 let stock = new Map();
 let kind = 'all';
 let quote = null;
+let cancelling = false;
 let pending = null;
 let sending = false;
 let mutating = false;
@@ -25,7 +30,17 @@ function controls() {
     document.querySelector('#repair-cart').disabled = locked();
     confirm.disabled = sending || !quote;
     close.disabled = sending || pending !== null;
-    confirm.textContent = pending ? 'Kiểm tra lại giao dịch' : 'Xác nhận bán hàng';
+    confirm.textContent = pending ? (cancelling ? 'Kiểm tra lại lệnh hủy' : 'Kiểm tra lại giao dịch')
+        : (cancelling ? 'Xác nhận hủy đơn' : 'Xác nhận bán hàng');
+    cancel.disabled = sending || pending !== null;
+    cancel.textContent = cancelling ? 'Trở lại thanh toán' : 'Hủy đơn trước thanh toán';
+    cancel.classList.toggle('danger-button', !cancelling);
+    cancelForm.hidden = !cancelling;
+    cancelReason.disabled = sending || pending !== null;
+    document.querySelector('#checkout-title').textContent = cancelling ? 'Xác nhận hủy đơn trước thanh toán' : 'Kiểm tra và xác nhận bán hàng';
+    document.querySelector('#checkout-subtitle').textContent = cancelling ? 'Lưu đơn đã hủy vào lịch sử' : 'Thanh toán tiền mặt mô phỏng';
+    document.querySelector('#quote-total-label').textContent = cancelling ? 'Giá trị đơn hủy' : 'Tổng cần thanh toán';
+    document.querySelector('#checkout-payment-note').hidden = cancelling;
     confirm.setAttribute('aria-busy', String(sending));
 }
 
@@ -150,6 +165,7 @@ document.querySelector('#review-sale').onclick = async () => {
     mutating = true; controls(); clearNotice(); clearNotice(document.querySelector('#checkout-notice'));
     try {
         quote = await api('checkout/review', {method: 'POST'});
+        cancelling = false; cancelReason.value = '';
         renderQuote(); dialog.showModal();
     } catch (error) { showError(error); await loadCart(); }
     finally { mutating = false; controls(); }
@@ -161,16 +177,32 @@ dialog.addEventListener('cancel', event => {
     else { quote = null; controls(); }
 });
 
+cancel.onclick = () => {
+    if (pending || sending) return;
+    cancelling = !cancelling; controls();
+    if (cancelling) cancelReason.focus();
+};
+
 confirm.onclick = async () => {
     if (sending || !quote) return;
+    if (cancelling && !pending) {
+        cancelReason.setCustomValidity(cancelReason.value.trim() ? '' : 'Vui lòng nhập lý do hủy.');
+        if (!cancelForm.reportValidity()) return;
+    }
+    const action = pending?.action || (cancelling ? 'cancel' : 'confirm');
+    const attempt = pending || {...quote, action, reason: cancelling ? cancelReason.value.trim() : undefined};
     // Persist BEFORE sending, so a lost reply or reload retries these exact identifiers.
-    try { sessionStorage.setItem(pendingKey, JSON.stringify(quote)); }
+    try { sessionStorage.setItem(pendingKey, JSON.stringify(attempt)); }
     catch { notice('Trình duyệt chưa lưu được trạng thái giao dịch. Hãy cho phép lưu trữ của trang rồi xác nhận lại.', 'error', document.querySelector('#checkout-notice')); return; }
-    pending = quote; sending = true; controls(); clearNotice(document.querySelector('#checkout-notice'));
+    pending = attempt; sending = true; controls(); clearNotice(document.querySelector('#checkout-notice'));
     try {
-        const result = await api('checkout/confirm', {method: 'POST', body: {requestKey: pending.requestKey, quoteVersion: pending.quoteVersion}});
+        const result = await api('checkout/' + action, {method: 'POST', body: {
+            requestKey: pending.requestKey, quoteVersion: pending.quoteVersion, ...(action === 'cancel' ? {reason: pending.reason} : {})}});
+        if (result.status !== (action === 'cancel' ? 'CANCELED' : 'COMPLETED')) throw new Error('Trạng thái trả về chưa đúng với thao tác. Hãy kiểm tra lại kết quả.');
         forgetPending(); quote = null; dialog.close();
-        document.querySelector('#sale-result-message').textContent = result.replayed
+        document.querySelector('#sale-result-title').textContent = action === 'cancel' ? 'Đơn hàng đã hủy' : 'Bán hàng thành công';
+        document.querySelector('#sale-result-message').textContent = action === 'cancel'
+            ? 'Đơn đã được lưu ở trạng thái Đã hủy. Tồn kho giữ nguyên, không ghi nhận doanh thu.' : result.replayed
             ? 'Đã tìm thấy đơn được ghi nhận trước đó. Giao dịch không bị ghi nhận lần hai.'
             : 'Đơn đã hoàn tất. Tồn kho và lịch sử bán hàng đã được cập nhật.';
         document.querySelector('#sale-result-total').textContent = money(result.total) + ' VND';
@@ -182,9 +214,9 @@ confirm.onclick = async () => {
             forgetPending(); quote = error.body.quote;
             cart = {lines: quote.lines, total: quote.total}; cartHealthy = true; renderCart(); renderQuote();
             notice(error.message + ' Hãy kiểm tra nội dung bên dưới rồi bấm xác nhận một lần nữa.', 'error', document.querySelector('#checkout-notice'), true);
-        } else if (error.status === 0 || error.status >= 500 || error.status === 401 || error.status === 403 || !error.code) {
+        } else if (error.status === 0 || error.status >= 500 || error.status === 401 || error.status === 403 || error.code === 'CONCURRENT_UPDATE' || !error.code) {
             // The sale may have committed. Never make a new review or allow a new cart until resolved.
-            notice('Chưa xác minh được kết quả bán hàng. Bấm “Kiểm tra lại giao dịch” để nhận đúng kết quả, tránh ghi nhận hai lần. ' + error.message,
+            notice('Chưa xác minh được kết quả. Bấm nút kiểm tra lại để nhận đúng kết quả, tránh ghi nhận hai lần. ' + error.message,
                 'error', document.querySelector('#checkout-notice'), true);
             if (error.status === 401 || error.status === 403) document.querySelector('#checkout-notice').append(el('p', {}, el('a', {href: '/login'}, 'Đăng nhập lại')));
         } else {
@@ -234,6 +266,9 @@ try {
     const stored = JSON.parse(sessionStorage.getItem(pendingKey));
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (stored && uuid.test(stored.requestKey) && uuid.test(stored.quoteVersion) && Array.isArray(stored.lines) && stored.expiresAt) {
+        if (stored.action && !['confirm', 'cancel'].includes(stored.action)) throw new Error('Thao tác không hợp lệ');
+        if (stored.action === 'cancel' && (typeof stored.reason !== 'string' || !stored.reason.trim() || stored.reason.length > 255)) throw new Error('Thiếu lý do hủy');
+        cancelling = stored.action === 'cancel'; cancelReason.value = stored.reason || '';
         pending = stored; quote = stored; renderQuote(); dialog.showModal();
         notice('Có một giao dịch chưa xác minh kết quả. Hãy kiểm tra lại giao dịch đó trước khi bán tiếp.', 'error', document.querySelector('#checkout-notice'));
     }

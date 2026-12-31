@@ -5,7 +5,7 @@ import javax.money.MonetaryAmount;
 import org.salespointframework.catalog.Product;
 import vn.edu.oosd.beverageshop.shared.Vnd;
 
-/** Mô hình dùng chung để tích hợp phần danh mục của Nguyễn Thanh Tú. */
+/** Lớp cha trừu tượng kế thừa {@link Product} cho mọi mặt hàng có thể bán (đồ uống lẻ và combo). */
 @Entity
 public abstract class SellableItem extends Product {
     private boolean active = true;

@@ -16,7 +16,7 @@ import vn.edu.oosd.beverageshop.catalog.*;
 import vn.edu.oosd.beverageshop.combo.*;
 import vn.edu.oosd.beverageshop.inventory.BeverageInventory;
 
-/** Bộ dữ liệu cô lập để chạy thử phần kho/bán hàng khi các phần của nhóm chưa tích hợp. */
+/** Khởi tạo tài khoản và dữ liệu mẫu phục vụ trình diễn khi bật profile {@code demo}. */
 @Component
 @Profile("demo")
 public class DemoDataInitializer implements DataInitializer {
@@ -50,8 +50,16 @@ public class DemoDataInitializer implements DataInitializer {
         if (users.findByUsername("staff01").isEmpty()) {
             users.create("staff01", UnencryptedPassword.of(staffPassword), Role.of("STAFF"));
         }
-        Beverage coke = beverage("DEMO-COCA330", "Coca-Cola 330 ml", 12000, 20);
-        Beverage sprite = beverage("DEMO-SPRITE330", "Sprite 330 ml", 10000, 15);
+        Beverage coke = beverage("DEMO-COCA330", "Coca-Cola 330 ml", 12000,
+                BeverageType.SOFT_DRINK, "Coca-Cola", 330, PackagingType.CAN, 20);
+        Beverage sprite = beverage("DEMO-SPRITE330", "Sprite 330 ml", 10000,
+                BeverageType.SOFT_DRINK, "Coca-Cola", 330, PackagingType.CAN, 15);
+        beverage("DEMO-COCA600", "Coca-Cola 600 ml", 16000,
+                BeverageType.SOFT_DRINK, "Coca-Cola", 600, PackagingType.BOTTLE, 12);
+        beverage("DEMO-TEA450", "Trà xanh Không Độ 450 ml", 11000,
+                BeverageType.TEA, "Tân Hiệp Phát", 450, PackagingType.BOTTLE, 18);
+        beverage("DEMO-COFFEE240", "Cà phê sữa Highlands 240 ml", 15000,
+                BeverageType.COFFEE, "Highlands", 240, PackagingType.CAN, 10);
         if (combos.findByCategory("demo-bootstrap").isEmpty()) {
             Combo combo = new Combo("Bộ giải khát", Money.of(32000, "VND"),
                     List.of(new ComboItem(coke, 2), new ComboItem(sprite, 1)));
@@ -60,9 +68,10 @@ public class DemoDataInitializer implements DataInitializer {
         }
     }
 
-    private Beverage beverage(String code, String name, int price, int openingStock) {
+    private Beverage beverage(String code, String name, int price, BeverageType type, String brand,
+                              int volumeMl, PackagingType packaging, int openingStock) {
         Beverage beverage = beverages.findByCode(code).orElseGet(() -> beverages.save(new Beverage(code, name,
-                Money.of(price, "VND"), BeverageType.SOFT_DRINK, "Coca-Cola", 330, PackagingType.CAN)));
+                Money.of(price, "VND"), type, brand, volumeMl, packaging)));
         if (inventory.findByProduct(beverage).isEmpty()) {
             inventory.save(new UniqueInventoryItem(beverage, Quantity.of(openingStock)));
         }

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.oosd.beverageshop.account.CurrentActor;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 
+/** Dịch vụ quản lý giỏ hàng theo phiên (thêm, sửa số lượng, xóa dòng và lập bảng tóm tắt giá phía máy chủ). */
 @Service
 @Transactional(readOnly = true)
 @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")

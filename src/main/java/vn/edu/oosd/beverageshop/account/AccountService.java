@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 
+/** Dịch vụ nghiệp vụ quản lý tài khoản nhân viên (tạo mới, cập nhật hồ sơ, khóa và mở khóa tài khoản). */
 @Service
 @Transactional(readOnly = true)
 @PreAuthorize("hasRole('MANAGER')")

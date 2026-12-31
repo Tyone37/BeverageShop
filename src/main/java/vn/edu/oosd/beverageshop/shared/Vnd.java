@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import javax.money.MonetaryAmount;
 import org.javamoney.moneta.Money;
 
+/** Tiện ích chuẩn hóa, kiểm tra số tiền dương và trích xuất giá trị {@link java.math.BigDecimal} theo đơn vị VND. */
 public final class Vnd {
     private Vnd() {}
 

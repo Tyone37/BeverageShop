@@ -11,6 +11,7 @@ import vn.edu.oosd.beverageshop.account.CurrentActor;
 import vn.edu.oosd.beverageshop.order.OrderHistoryController;
 import vn.edu.oosd.beverageshop.statistics.StatisticsController;
 
+/** Controller advice gắn thông tin người dùng hiện tại và mục điều hướng đang chọn vào mọi trang Thymeleaf. */
 @ControllerAdvice(assignableTypes = {BusinessPageController.class, AccountController.class,
         OrderHistoryController.class, StatisticsController.class})
 public class ShopNavigationAdvice {

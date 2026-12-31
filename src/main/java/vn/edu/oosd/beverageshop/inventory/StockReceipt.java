@@ -6,6 +6,7 @@ import org.hibernate.annotations.Check;
 import org.salespointframework.useraccount.UserAccount;
 import vn.edu.oosd.beverageshop.catalog.Beverage;
 
+/** Thực thể phiếu nhập hàng lưu đồ uống, người nhập, số lượng nhập và thời điểm nhập trên máy chủ. */
 @Entity
 @Table(name = "stock_receipt", indexes = @Index(columnList = "beverage_id,received_at"))
 @Check(constraints = "quantity > 0")

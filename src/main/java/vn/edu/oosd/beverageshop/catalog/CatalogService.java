@@ -15,6 +15,7 @@ import vn.edu.oosd.beverageshop.inventory.InventoryService;
 import vn.edu.oosd.beverageshop.shared.BusinessException;
 import vn.edu.oosd.beverageshop.shared.Vnd;
 
+/** Dịch vụ nghiệp vụ quản lý danh mục đồ uống và khởi tạo bản ghi tồn kho ban đầu bằng 0 khi tạo sản phẩm mới. */
 @Service
 @Validated
 @Transactional

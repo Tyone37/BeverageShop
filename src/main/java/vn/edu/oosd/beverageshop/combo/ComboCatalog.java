@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import vn.edu.oosd.beverageshop.catalog.ProductCode;
 
+/** Kho lưu trữ mở rộng {@link org.salespointframework.catalog.Catalog} cho {@link Combo} kèm tra cứu mã combo. */
 public interface ComboCatalog extends Catalog<Combo> {
     // Giữ mã tra cứu đã phát hành, không thêm thuộc tính code vào mô hình Combo.
     @Modifying(flushAutomatically = true)

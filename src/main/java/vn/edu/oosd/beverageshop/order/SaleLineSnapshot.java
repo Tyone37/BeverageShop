@@ -9,6 +9,7 @@ import org.salespointframework.catalog.Product;
 import org.salespointframework.order.Order;
 import org.salespointframework.order.OrderLine;
 
+/** Thực thể lưu ảnh chụp tên, đơn giá, số lượng và thành phần combo tại thời điểm bán nhằm bảo toàn lịch sử (BR-08). */
 @Entity
 @Table(name = "sale_line_snapshot")
 @Check(constraints = "unit_price > 0 and quantity > 0")

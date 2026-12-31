@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import java.util.Objects;
 import javax.money.MonetaryAmount;
 
+/** Thực thể đồ uống kế thừa {@link SellableItem}, lưu mã sản phẩm duy nhất, loại đồ uống, thương hiệu, dung tích và quy cách đóng gói. */
 @Entity
 public class Beverage extends SellableItem {
     @Column(unique = true, length = 30, updatable = false)
