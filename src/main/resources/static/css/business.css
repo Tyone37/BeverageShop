@@ -74,7 +74,7 @@
 }
 
 [hidden] { display: none !important; }
-.business-page main { max-width: 1280px; }
+.business-page main { max-width: 1200px; }
 .business-page h1 { margin-bottom: 6px; }
 .page-title { margin-bottom: 22px; }
 .page-title p { margin: 0; }

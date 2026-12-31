@@ -77,12 +77,9 @@
           link.addEventListener('click', function() {
             if (!active || active === link) return;
             try { sessionStorage.setItem(key, JSON.stringify(rect(active))); } catch (e) {}
-            if (!reduce && nav.offsetWidth > 0) {
-              nav.classList.add('has-indicator', 'nav-spring');
-              place(rect(link));
-            }
           });
         });
+        var springPending = false;
         function sync(animate) {
           if (!active || nav.offsetWidth === 0) return;
           var target = rect(active);
@@ -94,16 +91,27 @@
           if (prev && (prev.l !== target.l || prev.t !== target.t || prev.w !== target.w)) {
             nav.classList.remove('nav-spring');
             place(prev);
-            void ind.offsetWidth;
-            nav.classList.add('nav-spring');
-            place(target);
+            springPending = true;
+            requestAnimationFrame(function(){
+              requestAnimationFrame(function(){
+                springPending = false;
+                if (!nav.offsetWidth) return;
+                nav.classList.add('nav-spring');
+                place(rect(active));
+              });
+            });
           } else {
             nav.classList.remove('nav-spring');
             place(target);
           }
         }
         sync(true);
-        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function(){ sync(false); }); }
+        if (active && document.fonts) {
+          document.fonts.ready.then(function(){
+            // Keep the starting position until the spring starts, then adjust only its destination.
+            if (!springPending && nav.offsetWidth) place(rect(active));
+          });
+        }
         window.addEventListener('resize', function(){ sync(false); });
       }
       setup('.shop-nav', 'bs-nav-prev');
