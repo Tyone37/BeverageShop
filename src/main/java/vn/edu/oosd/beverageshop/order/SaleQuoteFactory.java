@@ -60,7 +60,7 @@ class SaleQuoteFactory {
             } else if (item instanceof Combo combo) {
                 for (var component : combo.getItems()) {
                     Beverage beverage = component.getBeverage();
-                    requirements.add(requirement(beverage, Math.multiplyExact(quantity, component.getUnits())));
+                    requirements.add(requirement(beverage, component.requiredUnits(quantity)));
                     components.add(new QuotedLine.Component(beverage.getId().toString(), beverage.getCode(),
                             beverage.getName(), component.getUnits()));
                 }
@@ -85,16 +85,13 @@ class SaleQuoteFactory {
         if (!item.isActive()) throw new BusinessException("PRODUCT_INACTIVE", "Mặt hàng đã ngừng bán: " + item.getName());
         Vnd.positive(item.getPrice());
         if (item instanceof Combo combo) {
-            int units = 0;
+            combo.validate();
             for (var component : combo.getItems()) {
                 if (!component.getBeverage().isActive()) {
                     throw new BusinessException("PRODUCT_INACTIVE", "Combo chứa đồ uống đã ngừng bán: "
                             + component.getBeverage().getCode());
                 }
-                if (component.getUnits() <= 0) throw new IllegalArgumentException("Định lượng combo không hợp lệ");
-                units = Math.addExact(units, component.getUnits());
             }
-            if (units < 2) throw new IllegalArgumentException("Combo cần ít nhất hai đơn vị đồ uống");
         }
     }
 }

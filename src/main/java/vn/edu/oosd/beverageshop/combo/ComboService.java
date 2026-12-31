@@ -41,12 +41,12 @@ public class ComboService {
     public record Line(String beverageId, String code, String name, int units, boolean active) {}
     public record Details(String itemId, String code, String name, BigDecimal price, boolean active,
                           boolean available, List<Line> items) {
-        public static Details of(Combo combo) {
+        public static Details of(Combo combo, String code) {
             var lines = combo.getItems().stream().map(item -> {
                 Beverage b = item.getBeverage();
                 return new Line(b.getId().toString(), b.getCode(), b.getName(), item.getUnits(), b.isActive());
             }).toList();
-            return new Details(combo.getId().toString(), combo.getCode(), combo.getName(),
+            return new Details(combo.getId().toString(), code, combo.getName(),
                     Vnd.amount(combo.getPrice()), combo.isActive(), combo.isAvailable(), lines);
         }
     }
@@ -60,32 +60,36 @@ public class ComboService {
     @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
     public List<Details> search(String query) {
         actor.seller();
-        return combos.search(query).stream().map(Details::of).toList();
+        return combos.matches(query == null ? "" : query.strip()).stream()
+                .map(match -> Details.of(match.combo(), match.code())).toList();
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
     public Details getDetails(String id) {
         actor.seller();
-        return Details.of(find(id));
+        return Details.of(find(id), combos.lookupCode(id));
     }
 
-    public Details create(@Valid Form form) {
+    public Details saveCombo(@Valid Form form) {
         actor.manager();
-        Combo combo = new Combo(form.code(), form.name(), Money.of(form.price(), "VND"), resolve(form));
+        String code = ProductCode.normalize(form.code());
+        if (products.existsByCodeIgnoreCase(code)) throw ProductCode.duplicate();
+        Combo combo = new Combo(form.name(), Money.of(form.price(), "VND"), resolve(form));
         combo.setActive(form.active());
-        return Details.of(products.insert(combo));
+        return Details.of(combos.insert(combo, code), code);
     }
 
     public Details update(String id, @Valid Form form) {
         actor.manager();
         Combo combo = find(id);
-        ProductCode.checkUnchanged(combo.getCode(), form.code());
+        String code = combos.lookupCode(id);
+        ProductCode.checkUnchanged(code, form.code());
         combo.replaceItems(resolve(form));
         combo.setName(form.name().strip());
         combo.changePrice(Money.of(form.price(), "VND"));
         combo.setActive(form.active());
-        return Details.of(combo);
+        return Details.of(combo, code);
     }
 
     public Details setActive(String id, boolean active) {
@@ -93,7 +97,7 @@ public class ComboService {
         Combo combo = find(id);
         if (active) combo.getItems().forEach(item -> requireActive(item.getBeverage()));
         combo.setActive(active);
-        return Details.of(combo);
+        return Details.of(combo, combos.lookupCode(id));
     }
 
     private List<ComboItem> resolve(Form form) {

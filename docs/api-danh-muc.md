@@ -21,6 +21,7 @@ Dùng phiên đăng nhập và CSRF như [API bán hàng](api-kho-ban-hang.md). 
 | POST | /api/beverages | 201, trả đồ uống và tạo kho 0 trong cùng giao dịch |
 | GET | /api/beverages/{id} | Chi tiết đồ uống |
 | PUT | /api/beverages/{id} | Thay toàn bộ thông tin, có thể bỏ code |
+| PATCH | /api/beverages/{id}/price | Chỉ đổi giá đồ uống, gửi `{"price":18000}` |
 | PATCH | /api/beverages/{id}/active | Gửi `{"active":false}` để ngừng bán, true để mở lại |
 
 Ví dụ tạo đồ uống
@@ -39,7 +40,7 @@ Kết quả có thêm `itemId` do Salespoint sinh, dùng làm `{id}` và để t
 
 ## Combo (EX-01, BR-16, BR-17)
 
-Các phương thức POST, GET, PUT, PATCH và quyền tương tự bảng trên, thay `/api/beverages` bằng `/api/combos`. Mã dùng chung với đồ uống. Combo không có bản ghi kho riêng.
+Các phương thức POST, GET, PUT và PATCH trạng thái có quyền tương tự bảng trên, thay `/api/beverages` bằng `/api/combos`. Đổi giá combo bằng PUT. Mã tra cứu combo không được trùng mã đồ uống. Combo không có bản ghi kho riêng.
 
 ```json
 {"code":"CB-TRA","name":"Cặp trà","price":21000,"active":true,

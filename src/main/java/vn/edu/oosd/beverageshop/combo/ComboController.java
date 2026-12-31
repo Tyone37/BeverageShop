@@ -23,7 +23,7 @@ public class ComboController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Details create(@Valid @RequestBody Form form) { return combos.create(form); }
+    public Details create(@Valid @RequestBody Form form) { return combos.saveCombo(form); }
 
     @PutMapping("/{id}")
     public Details update(@PathVariable String id, @Valid @RequestBody Form form) {

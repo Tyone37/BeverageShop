@@ -24,4 +24,9 @@ public class ComboItem {
 
     public Beverage getBeverage() { return beverage; }
     public int getUnits() { return units; }
+
+    public int requiredUnits(int count) {
+        if (count <= 0) throw new IllegalArgumentException("Số combo phải là số nguyên dương");
+        return Math.multiplyExact(units, count);
+    }
 }

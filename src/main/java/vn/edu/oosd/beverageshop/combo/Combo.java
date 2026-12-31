@@ -6,9 +6,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.UniqueConstraint;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import javax.money.MonetaryAmount;
+import vn.edu.oosd.beverageshop.catalog.Beverage;
 import vn.edu.oosd.beverageshop.catalog.SellableItem;
 
 @Entity
@@ -22,11 +22,7 @@ public class Combo extends SellableItem {
     protected Combo() {}
 
     public Combo(String name, MonetaryAmount price, List<ComboItem> items) {
-        this("CB-" + java.util.UUID.randomUUID().toString().substring(0, 24), name, price, items);
-    }
-
-    public Combo(String code, String name, MonetaryAmount price, List<ComboItem> items) {
-        super(code, name, price);
+        super(name, price);
         replaceItems(items);
     }
 
@@ -36,17 +32,36 @@ public class Combo extends SellableItem {
 
     public List<ComboItem> getItems() { return List.copyOf(items); }
 
-    public void replaceItems(List<ComboItem> replacement) {
-        if (replacement == null) throw new IllegalArgumentException("Combo phải có thành phần");
-        int units = 0;
-        var identifiers = new HashSet<>();
-        for (ComboItem item : replacement) {
-            if (item == null || !identifiers.add(item.getBeverage().getId())) {
-                throw new IllegalArgumentException("Mỗi đồ uống chỉ xuất hiện một lần trong định lượng combo");
-            }
-            units = Math.addExact(units, item.getUnits());
+    public void addItem(Beverage beverage, int units) {
+        var replacement = new ArrayList<>(items);
+        replacement.add(new ComboItem(beverage, units));
+        replaceItems(replacement);
+    }
+
+    public int totalUnits() {
+        return totalUnits(items);
+    }
+
+    private static int totalUnits(List<ComboItem> lines) {
+        return lines.stream().mapToInt(ComboItem::getUnits).reduce(0, Math::addExact);
+    }
+
+    public void validate() {
+        validateItems(items);
+    }
+
+    private static void validateItems(List<ComboItem> lines) {
+        if (lines == null || lines.stream().anyMatch(i -> i == null || i.getUnits() <= 0)) {
+            throw new IllegalArgumentException("Số lượng thành phần phải là số nguyên dương");
         }
-        if (units < 2) throw new IllegalArgumentException("Combo cần ít nhất hai đơn vị đồ uống");
+        if (lines.stream().map(i -> i.getBeverage().getId()).distinct().count() != lines.size()) {
+            throw new IllegalArgumentException("Mỗi đồ uống chỉ xuất hiện một lần trong định lượng combo");
+        }
+        if (totalUnits(lines) < 2) throw new IllegalArgumentException("Combo cần ít nhất hai đơn vị đồ uống");
+    }
+
+    public void replaceItems(List<ComboItem> replacement) {
+        validateItems(replacement);
         this.items.clear();
         this.items.addAll(replacement);
     }

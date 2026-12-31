@@ -1,10 +1,13 @@
 package vn.edu.oosd.beverageshop.catalog;
 
+import org.springframework.data.jpa.repository.Query;
+
 public interface SellableItemCatalog extends SearchableCatalog<SellableItem> {
+    @Query("select count(p) > 0 from SellableItem p where upper(column(p.code as String)) = upper(:code)")
     boolean existsByCodeIgnoreCase(String code);
     <S extends SellableItem> S saveAndFlush(S item);
 
-    default <S extends SellableItem> S insert(S item) {
+    default Beverage insert(Beverage item) {
         if (existsByCodeIgnoreCase(item.getCode())) throw ProductCode.duplicate();
         try {
             return saveAndFlush(item);

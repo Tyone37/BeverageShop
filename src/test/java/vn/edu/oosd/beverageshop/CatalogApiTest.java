@@ -193,4 +193,95 @@ class CatalogApiTest {
         mvc.perform(get("/api/beverages").param("q","%")).andExpect(jsonPath("$").isEmpty());
         mvc.perform(get("/api/combos").param("q","   ")).andExpect(jsonPath("$").isNotEmpty());
     }
+
+    @Test
+    void rejectsNumericEnumsOnCreateAndEditWithoutSaving() throws Exception {
+        String id = create();
+        for (String ordinal : java.util.List.of("0", "1", "\"0\"")) {
+            String badType = body.replace("\"TEA\"", ordinal);
+            String badPackage = body.replace("\"CAN\"", ordinal);
+            for (String input : java.util.List.of(badType, badPackage)) {
+                String message = input.equals(badType) ? "loại đồ uống" : "quy cách đóng gói";
+                mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json")
+                                .content(input.replace(code, code + "-BAD")))
+                        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                        .andExpect(jsonPath("$.message", org.hamcrest.Matchers.containsString(message)));
+                mvc.perform(put("/api/beverages/{id}", id).with(csrf()).contentType("application/json")
+                                .content(input.replace("12000", "15000")))
+                        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message",
+                                org.hamcrest.Matchers.containsString(message)));
+            }
+        }
+        assertThat(beverages.findByCode(code + "-BAD")).isEmpty();
+        mvc.perform(get("/api/beverages/{id}", id)).andExpect(jsonPath("$.price").value(12000))
+                .andExpect(jsonPath("$.type").value("TEA")).andExpect(jsonPath("$.packaging").value("CAN"));
+    }
+
+    @Test
+    void explainsBadFieldsInVietnamese() throws Exception {
+        var cases = java.util.Map.of(
+                body.replace("330", "330.5"), "Dung tích",
+                body.replace("CAN", "BAD"), "quy cách đóng gói",
+                body.replace("12000", "\"abc\""), "Giá bán",
+                body.replace("12000", "0"), "Giá bán",
+                body.replace("Sen", " "), "Thương hiệu");
+        for (var bad : cases.entrySet()) {
+            mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json").content(bad.getKey()))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message",
+                            org.hamcrest.Matchers.containsString(bad.getValue())));
+        }
+        assertThat(beverages.findByCode(code)).isEmpty();
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json")
+                        .content(comboForm(create()).replace(":2}",":1.5}")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message",
+                        org.hamcrest.Matchers.containsString("Số lượng")));
+    }
+
+    @Test
+    void keepsComboLookupCodeAcrossEditsAndSearches() throws Exception {
+        String form = comboForm(create());
+        String id = createCombo(form);
+        String lookup = "CB-" + code;
+        mvc.perform(put("/api/combos/{id}", id).with(csrf()).contentType("application/json")
+                        .content(form.replace("21000","25000")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(lookup));
+        mvc.perform(get("/api/combos/{id}", id)).andExpect(jsonPath("$.code").value(lookup));
+        for (String path : java.util.List.of("/api/combos", "/api/sale-items")) {
+            mvc.perform(get(path).param("q", lookup.toLowerCase()))
+                    .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].itemId").value(id));
+        }
+    }
+
+    @Test
+    void priceChangeRequiresManagerAndLeavesOtherFieldsAlone() throws Exception {
+        String id = create();
+        String path = "/api/beverages/" + id + "/price";
+        mvc.perform(patch(path).with(csrf()).with(user("catalog-staff").roles("STAFF"))
+                        .contentType("application/json").content("{\"price\":18000}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(path).with(csrf()).contentType("application/json").content("{\"price\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", org.hamcrest.Matchers.containsString("Giá bán")));
+        mvc.perform(get("/api/beverages/{id}", id)).andExpect(jsonPath("$.price").value(12000));
+        mvc.perform(patch(path).with(csrf()).contentType("application/json").content("{\"price\":18000}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/beverages/{id}", id)).andExpect(jsonPath("$.price").value(18000))
+                .andExpect(jsonPath("$.active").value(true)).andExpect(jsonPath("$.code").value(code));
+    }
+
+    @Test
+    void comboCountsUnitsAndRejectsDuplicateComponentsWithoutChangingComposition() throws Exception {
+        create();
+        var tea = beverages.findByCode(code).orElseThrow();
+        var other = new vn.edu.oosd.beverageshop.catalog.Beverage(code + "-B", "Trà chai", tea.getPrice(),
+                tea.getType(), tea.getBrand(), 500, vn.edu.oosd.beverageshop.catalog.PackagingType.BOTTLE);
+        var line = new vn.edu.oosd.beverageshop.combo.ComboItem(tea, 2);
+        var combo = new vn.edu.oosd.beverageshop.combo.Combo("Bộ trà", tea.getPrice(), java.util.List.of(line));
+        combo.addItem(other, 1);
+        combo.validate();
+        assertThat(line.requiredUnits(3)).isEqualTo(6);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> combo.addItem(tea, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(combo.totalUnits()).isEqualTo(3);
+    }
 }

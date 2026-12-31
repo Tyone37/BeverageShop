@@ -53,10 +53,10 @@ public class DemoDataInitializer implements DataInitializer {
         Beverage coke = beverage("DEMO-COCA330", "Coca-Cola 330 ml", 12000, 20);
         Beverage sprite = beverage("DEMO-SPRITE330", "Sprite 330 ml", 10000, 15);
         if (combos.findByCategory("demo-bootstrap").isEmpty()) {
-            Combo combo = new Combo("DEMO-COMBO", "Bộ giải khát", Money.of(32000, "VND"),
+            Combo combo = new Combo("Bộ giải khát", Money.of(32000, "VND"),
                     List.of(new ComboItem(coke, 2), new ComboItem(sprite, 1)));
             combo.addCategory("demo-bootstrap");
-            combos.save(combo);
+            combos.insert(combo, "DEMO-COMBO");
         }
     }
 

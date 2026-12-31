@@ -56,12 +56,12 @@ public class CatalogService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
-    public Details details(String id) {
+    public Details findBeverage(String id) {
         actor.seller();
-        return Details.of(findBeverage(id));
+        return Details.of(load(id));
     }
 
-    private Beverage findBeverage(String id) {
+    private Beverage load(String id) {
         return beverages.findById(ProductIdentifier.of(id))
                 .orElseThrow(() -> new BusinessException("PRODUCT_NOT_FOUND", "Không tìm thấy đồ uống"));
     }
@@ -79,19 +79,26 @@ public class CatalogService {
 
     public Details update(String id, @Valid Form form) {
         actor.manager();
-        Beverage beverage = findBeverage(id);
+        Beverage beverage = load(id);
         ProductCode.checkUnchanged(beverage.getCode(), form.code());
         beverage.describe(form.type(), form.brand(), form.volumeMl(), form.packaging());
         beverage.setName(form.name().strip());
         beverage.changePrice(Money.of(form.price(), "VND"));
         beverage.setActive(form.active());
-        return Details.of(beverage);
+        return Details.of(beverages.save(beverage));
+    }
+
+    public Details updatePrice(String id, @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal price) {
+        actor.manager();
+        Beverage beverage = load(id);
+        beverage.changePrice(Money.of(price, "VND"));
+        return Details.of(beverages.save(beverage));
     }
 
     public Details setActive(String id, boolean active) {
         actor.manager();
-        Beverage beverage = findBeverage(id);
+        Beverage beverage = load(id);
         beverage.setActive(active);
-        return Details.of(beverage);
+        return Details.of(beverages.save(beverage));
     }
 }
