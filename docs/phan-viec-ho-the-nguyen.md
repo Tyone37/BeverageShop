@@ -10,7 +10,8 @@
 | 2 | FR-12, UC-04: tra cứu danh sách/chi tiết đơn theo quyền, đọc snapshot lịch sử | Đã triển khai trên `feature/nguyen-order-history` |
 | 3 | EX-02, UC-09, BR-18: số đơn và doanh thu ngày/tháng, chỉ COMPLETED, chỉ MANAGER | Đã triển khai trên `feature/nguyen-revenue-statistics` |
 | 4 | Tích hợp giao diện các nghiệp vụ còn lại theo phân công thống nhất của nhóm | Chưa triển khai; không tự nhận phần bán hàng của Toàn |
-| 5 | Hoàn thiện kiểm thử tích hợp, dữ liệu mẫu, hướng dẫn chạy và minh chứng báo cáo | Chưa triển khai |
+| 5a | D04: kiểm thử tích hợp và phân quyền trên bản chung | Đã bổ sung `SystemIntegrationTest`; xem [D04](D04-kiem-thu-tich-hop.md) |
+| 5b | D05: dữ liệu mẫu, hướng dẫn chạy và minh chứng báo cáo | Có nền tảng; chưa chốt bàn giao, thực hiện sau khi push D04 |
 
 Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Không ghi nhận các mốc còn lại là hoàn tất. Các tài liệu Word gốc chỉ dùng để đối chiếu, chưa chỉnh sửa nội dung hay kết quả kiểm thử trong đó.
 
@@ -21,7 +22,7 @@ Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Kh
 - Kho/bán hàng của Toàn đã có `CartService`, `CheckoutService`, `SaleLineSnapshot`, `SoldComponent`, chống gửi xác nhận lặp và kiểm thử tranh chấp. Giữ nguyên luồng này.
 - UML minh họa `Cart.createOrderFor()`, còn mã hiện tại dùng `BeverageOrder` để tính tổng VND. Giữ cách hiện thực đã kiểm chứng; không đổi ngược theo mã minh họa.
 - `OrderQueryService` đã bổ sung tại mốc 2, kiểm tra quyền trước khi đọc snapshot. Mốc 3 bổ sung `StatisticsService` dùng `OrderQueryService.completedOrders(start, end)` theo sơ đồ thành phần; cả hai service đều giới hạn MANAGER đang hoạt động.
-- Phần CRUD danh mục/combo của Tú chưa có trong checkout hiện tại. Không coi API chọn mặt hàng hiện có là đầy đủ FR-03/FR-04. Tài liệu giao giao diện Thymeleaf chung cho Nguyên nhưng không phân định từng màn hình; theo trao đổi với người dùng, chưa triển khai màn hình bán hàng, giữ nghiệp vụ bán hàng thuộc Toàn.
+- Bản tích hợp `develop` tại `d1475d9` đã có CRUD danh mục/combo của Tú và các phần tài khoản, tra cứu, thống kê của Nguyên. D04 kiểm tra phối hợp với kho/bán hàng của Toàn qua endpoint thực. Tài liệu giao giao diện Thymeleaf chung cho Nguyên nhưng không phân định từng màn hình; theo trao đổi với người dùng, chưa triển khai màn hình bán hàng, giữ nghiệp vụ bán hàng thuộc Toàn.
 
 ## Mốc 1: tài khoản và phân quyền
 
