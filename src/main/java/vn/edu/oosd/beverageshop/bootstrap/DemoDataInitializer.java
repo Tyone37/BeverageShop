@@ -56,7 +56,7 @@ public class DemoDataInitializer implements DataInitializer {
             Combo combo = new Combo("Bộ giải khát", Money.of(32000, "VND"),
                     List.of(new ComboItem(coke, 2), new ComboItem(sprite, 1)));
             combo.addCategory("demo-bootstrap");
-            combos.save(combo);
+            combos.insert(combo, "DEMO-COMBO");
         }
     }
 
