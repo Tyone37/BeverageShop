@@ -7,7 +7,7 @@
 | Mốc | Phạm vi | Trạng thái |
 | --- | --- | --- |
 | 1 | FR-01, FR-02; UC-01, UC-05: đăng nhập/đăng xuất và quản lý tài khoản nhân viên, giao diện Thymeleaf, kiểm thử | Đã triển khai trên `feature/nguyen-accounts` |
-| 2 | FR-12, UC-04: tra cứu danh sách/chi tiết đơn theo quyền, đọc snapshot lịch sử | Chưa triển khai |
+| 2 | FR-12, UC-04: tra cứu danh sách/chi tiết đơn theo quyền, đọc snapshot lịch sử | Đã triển khai trên `feature/nguyen-order-history` |
 | 3 | EX-02, UC-09, BR-18: số đơn và doanh thu ngày/tháng, chỉ COMPLETED, chỉ MANAGER | Chưa triển khai |
 | 4 | Giao diện danh mục/tồn kho/nhập hàng/giỏ/xác nhận bán; tích hợp dịch vụ của Tú và Toàn | Chưa triển khai |
 | 5 | Hoàn thiện kiểm thử tích hợp, dữ liệu mẫu, hướng dẫn chạy và minh chứng báo cáo | Chưa triển khai |
@@ -20,7 +20,7 @@ Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Kh
 - `AccountService.createStaff`, `updateStaff`, `setEnabled` tương ứng Hình 3.4 của hồ sơ UML. `currentSeller()` trong thiết kế được hiện thực bởi `CurrentActor.seller()` có sẵn, tiếp tục dùng chung cho kho và bán hàng.
 - Kho/bán hàng của Toàn đã có `CartService`, `CheckoutService`, `SaleLineSnapshot`, `SoldComponent`, chống gửi xác nhận lặp và kiểm thử tranh chấp. Giữ nguyên luồng này.
 - UML minh họa `Cart.createOrderFor()`, còn mã hiện tại dùng `BeverageOrder` để tính tổng VND. Giữ cách hiện thực đã kiểm chứng; không đổi ngược theo mã minh họa.
-- `OrderQueryService` và `StatisticsService` chưa có. Khi làm mốc 2–3, phải kiểm tra quyền trước khi đọc snapshot; thống kê lấy đơn COMPLETED thông qua phần order theo sơ đồ thành phần.
+- `OrderQueryService` đã bổ sung tại mốc 2, kiểm tra quyền trước khi đọc snapshot. `StatisticsService` và truy vấn đơn COMPLETED theo kỳ sẽ bổ sung tại mốc 3, qua phần order theo sơ đồ thành phần.
 - Phần CRUD danh mục/combo của Tú chưa có trong checkout hiện tại. Mốc giao diện phải tích hợp rõ phần này, không coi API chọn mặt hàng hiện có là đầy đủ FR-03/FR-04.
 
 ## Mốc 1: tài khoản và phân quyền
@@ -55,7 +55,7 @@ Khởi chạy profile `demo` theo README với hai biến mật khẩu môi trư
 5. Mở khóa; nhân viên đăng nhập lại được, nhưng truy cập `/accounts` vẫn bị từ chối.
 6. Đăng xuất, mở lại trang bảo vệ phải chuyển về đăng nhập.
 
-Trang chủ của mốc 1 chỉ cung cấp lối vào quản lý nhân viên. Các màn hình bán hàng và báo cáo sẽ bổ sung theo những mốc riêng bên trên. API kho/bán hàng vẫn có tại các đường dẫn trong `api-kho-ban-hang.md`.
+Trang chủ có lối vào quản lý nhân viên và (từ mốc 2) lịch sử đơn hàng. Các màn hình bán hàng và báo cáo sẽ bổ sung theo những mốc riêng bên trên. API kho/bán hàng vẫn có tại các đường dẫn trong `api-kho-ban-hang.md`.
 
 ### Kiểm thử
 
@@ -68,3 +68,21 @@ Chỉ chạy tài khoản: `mvn test "-Dtest=AccountManagementTest,AccountBrowse
 Môi trường kiểm chứng: Java 25.0.2, Maven 3.10.0, H2. Chưa kiểm chứng MySQL trong mốc này.
 
 Kết quả kiểm thử mốc 1: **47 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua**. Gồm 35 ca sẵn có, 11 ca `AccountManagementTest` và 1 ca `AccountBrowserTest`. Đã xem ảnh giao diện đăng nhập, tạo tài khoản, danh sách trên desktop và cửa sổ nhỏ; bảng nhân viên cuộn ngang khi thiếu chiều rộng.
+
+## Mốc 2: tra cứu đơn hàng theo quyền
+
+- `OrderQueryService.visibleOrders(q)` dùng `OrderManagement.findBy(currentUser)` cho STAFF; MANAGER dùng `findAll`. Không nhận định danh người bán hoặc vai trò từ client để xác định phạm vi truy cập.
+- `detail(id)` kiểm tra tài khoản đang hoạt động và quyền sở hữu trước khi đọc `SaleLineSnapshotRepository`. Đơn ngoài phạm vi và đơn không tồn tại đều trả 404 cùng thông báo. Tài khoản bị khóa hoặc không có vai trò phù hợp trả 403.
+- DTO chi tiết chứa tên mặt hàng, số lượng, đơn giá, thành tiền và thành phần combo từ snapshot lúc bán. Tổng đơn lấy từ Order đã lưu; không lấy giá hay định lượng hiện tại trong Catalog.
+- Người bán hiển thị bằng username của tài khoản hiện có. Hồ sơ họ tên có thể đổi, nhưng username không được sửa qua giao diện tài khoản; đơn của nhân viên đã khóa vẫn được quản lý xem.
+- `/orders`: danh sách mới nhất trước, tìm theo một phần mã đơn hoặc username người bán, không phân biệt hoa/thường, từ khóa tối đa 100 ký tự. Tìm kiếm luôn nằm trong phạm vi quyền đã lọc.
+- `/orders/{id}`: mã đơn, thời điểm tạo giao dịch, người bán, trạng thái tiếng Việt, các dòng hàng và định lượng từng thành phần trên một combo. Hiển thị tiền với hai chữ số thập phân để không làm mất phần lẻ mà mô hình VND hiện tại cho phép.
+- Khi số dòng snapshot không khớp đơn, trả 409 và thông báo thiếu dữ liệu lịch sử; không dựng lại hóa đơn bằng giá hiện tại.
+
+Mốc này cung cấp giao diện Thymeleaf và service, chưa bổ sung JSON API, phân trang, lọc khoảng thời gian hoặc thống kê doanh thu. Danh sách được tải trong phạm vi người dùng rồi lọc/sắp xếp trong bộ nhớ, phù hợp quy mô đồ án; cần bổ sung truy vấn phân trang khi dữ liệu lớn. Không thay đổi quy trình chốt đơn, trừ kho hoặc dữ liệu đã lưu.
+
+Chạy thử: dùng API bán hàng hiện có để tạo đơn bằng hai tài khoản khác nhau, đăng nhập từng nhân viên và chọn **Tra cứu đơn hàng** trên trang chủ. Mỗi nhân viên chỉ thấy đơn của mình; sao chép URL đơn của người kia phải nhận 404. Đăng nhập quản lý để xem cả hai; sửa tên/giá/thành phần danh mục rồi mở đơn cũ để kiểm tra thông tin lịch sử.
+
+Kiểm thử riêng: `mvn test -Dtest=OrderQueryTest`. Các ca dùng hai người bán thật, đơn được tạo qua `CheckoutService` và snapshot thực. Ca Selenium gắn tag `selenium`; ảnh lưu trong `target/order-screenshots/`. Cơ sở dữ liệu kiểm thử là H2, chưa kiểm chứng MySQL.
+
+Kết quả kiểm chứng mốc 2: `mvn -o -B -ntp clean verify` **BUILD SUCCESS**, đóng gói JAR thành công; **56 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua** (47 ca cũ và 9 ca tra cứu đơn mới, gồm Selenium). Đã xem ảnh danh sách và chi tiết trên Chrome desktop/cửa sổ nhỏ. Kiểm thử xác nhận quyền sở hữu trước khi truy vấn snapshot, từ chối tài khoản bị khóa, giữ lịch sử sau khi sửa danh mục và cho quản lý xem đơn của nhân viên đã khóa.

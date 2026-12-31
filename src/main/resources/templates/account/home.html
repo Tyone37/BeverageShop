@@ -5,5 +5,5 @@
 <main><p class="eyebrow">CỬA HÀNG ĐỒ UỐNG</p><h1>Xin chào, <span th:text="${username}"></span></h1>
   <p class="muted" th:text="${manager} ? 'Quản lý cửa hàng' : 'Nhân viên bán hàng'"></p>
   <section class="panel" th:if="${manager}"><h2>Tài khoản nhân viên</h2><p>Tạo tài khoản, cập nhật hồ sơ và quản lý trạng thái hoạt động.</p><a class="button" th:href="@{/accounts}">Quản lý nhân viên</a></section>
-  <p th:unless="${manager}">Bạn đã đăng nhập thành công vào hệ thống cửa hàng.</p>
+  <section class="panel"><h2>Lịch sử đơn hàng</h2><p>Tra cứu giao dịch và xem chi tiết hàng đã bán.</p><a class="button" th:href="@{/orders}">Tra cứu đơn hàng</a></section>
 </main></body></html>
