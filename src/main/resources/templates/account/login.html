@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Đăng nhập')}"></head>
+<body class="login-page">
+<main class="panel narrow">
+  <p class="eyebrow">BEVERAGESHOP</p><h1>Đăng nhập</h1><p class="muted">Quản lý cửa hàng đồ uống</p>
+  <p class="alert error" role="alert" th:if="${param.error}">Tên đăng nhập, mật khẩu không đúng hoặc tài khoản đã bị khóa.</p>
+  <p class="alert success" role="status" th:if="${param.logout}">Bạn đã đăng xuất.</p>
+  <form th:action="@{/login}" method="post">
+    <label for="username">Tên đăng nhập</label><input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Mật khẩu</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+    <button class="wide" type="submit">Đăng nhập</button>
+  </form>
+</main></body></html>

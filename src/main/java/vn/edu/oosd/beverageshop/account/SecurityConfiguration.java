@@ -2,22 +2,21 @@ package vn.edu.oosd.beverageshop.account;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** Cấu hình tối thiểu; màn hình đăng nhập/tài khoản do phần account tích hợp sau. */
+/** Xác thực Salespoint, biểu mẫu Thymeleaf và CSRF dùng chung cho web/API. */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfiguration {
     @Bean
     SecurityFilterChain applicationSecurity(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/error", "/css/**").permitAll()
                         .anyRequest().authenticated())
-                .formLogin(Customizer.withDefaults())
-                .logout(Customizer.withDefaults())
+                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/").permitAll())
+                .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll())
                 .build();
     }
 }

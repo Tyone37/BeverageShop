@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · BeverageShop'">BeverageShop</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="header">
+  <a class="brand" th:href="@{/}">BeverageShop</a>
+  <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Đăng xuất</button></form>
+</header>
+<div th:fragment="profileFields">
+  <label for="lastName">Họ và tên đệm</label><input id="lastName" th:field="*{lastName}" maxlength="100" autocomplete="family-name" required>
+  <p class="field-error" th:errors="*{lastName}"></p>
+  <label for="firstName">Tên</label><input id="firstName" th:field="*{firstName}" maxlength="100" autocomplete="given-name" required>
+  <p class="field-error" th:errors="*{firstName}"></p>
+  <label for="email">Email</label><input id="email" type="email" th:field="*{email}" maxlength="254" autocomplete="email" required>
+  <p class="field-error" th:errors="*{email}"></p>
+</div>
+</body></html>

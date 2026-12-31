@@ -9,15 +9,15 @@
 Cần JDK 25 và Maven 3.9. Maven phải chạy bằng đúng JDK 25. Ví dụ PowerShell trên máy hiện tại:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.4'
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.2'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 mvn -v
 mvn -B -ntp clean verify
 ```
 
-Các kiểm thử JUnit chạy bằng H2 bộ nhớ, mỗi Spring context có CSDL riêng. Không cần MySQL, tài khoản hay dữ liệu được tạo thủ công. Bộ kiểm thử có ca hai luồng với giao dịch thật cho bán chai cuối cùng và gửi trùng mã xác nhận. Chưa có kiểm thử Selenium vì giao diện Thymeleaf thuộc phần khác của nhóm.
+Các kiểm thử JUnit chạy bằng H2 bộ nhớ, mỗi Spring context có CSDL riêng. Không cần MySQL, tài khoản hay dữ liệu được tạo thủ công. Bộ kiểm thử có ca hai luồng với giao dịch thật cho bán chai cuối cùng và gửi trùng mã xác nhận. `AccountBrowserTest` kiểm thử luồng tài khoản bằng Chrome headless; cần cài Chrome để chạy đầy đủ. Có thể chạy riêng JUnit bằng `mvn test -DexcludedGroups=selenium`.
 
-Sau build, chạy bằng `java -jar target/app-0.0.1-SNAPSHOT.jar`. Cấu hình mặc định lưu H2 tại `data/beverageshop`; dữ liệu được giữ sau khi khởi động lại. Khi chưa tích hợp phần tài khoản của Nguyên, dùng profile demo dưới đây để có tài khoản và mặt hàng sẵn cho kiểm tra luồng của Toàn.
+Sau build, chạy bằng `java -jar target/app-0.0.1-SNAPSHOT.jar`. Cấu hình mặc định lưu H2 tại `data/beverageshop`; dữ liệu được giữ sau khi khởi động lại. Dùng profile demo dưới đây để có tài khoản quản lý ban đầu cùng mặt hàng mẫu; quản lý có thể tạo thêm nhân viên trên giao diện `/accounts`.
 
 ## Chạy demo độc lập
 
