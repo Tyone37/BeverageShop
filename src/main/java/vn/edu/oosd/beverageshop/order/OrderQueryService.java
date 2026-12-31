@@ -65,6 +65,20 @@ public class OrderQueryService {
         return new Detail(summary(order), lines);
     }
 
+    /** Kỳ thống kê [start, end): không đếm lại đơn đúng 00:00 của kỳ tiếp theo. */
+    @PreAuthorize("hasRole('MANAGER')")
+    public List<Summary> completedOrders(LocalDateTime start, LocalDateTime end) {
+        actor.manager();
+        if (start == null || end == null || !start.isBefore(end)) {
+            throw new IllegalArgumentException("Khoảng thời gian không hợp lệ");
+        }
+        return orders.findBy(org.salespointframework.time.Interval.from(start).to(end)).stream()
+                .filter(Order::isCompleted)
+                .filter(order -> !order.getDateCreated().isBefore(start) && order.getDateCreated().isBefore(end))
+                .map(this::summary)
+                .sorted(Comparator.comparing(Summary::createdAt).thenComparing(Summary::id)).toList();
+    }
+
     private Summary summary(Order order) {
         String seller = users.get(order.getUserAccountIdentifier()).map(user -> user.getUsername())
                 .orElse(order.getUserAccountIdentifier().toString());

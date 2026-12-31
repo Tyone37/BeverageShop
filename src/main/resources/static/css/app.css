@@ -31,6 +31,7 @@ td .actions { margin-top: 0; }
 .success { background: #e7f4e9; color: #235b32; border: 1px solid #bdd9c2; }
 .field-error { font-size: 14px; color: #a12b28; margin: 4px 0; }
 .table-scroll { overflow-x: auto; }
+.report-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
 table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; }
 th, td { padding: 16px 12px; border-bottom: 1px solid #dfe7e1; }
 th { background: #f1f5f1; font-size: 13px; }

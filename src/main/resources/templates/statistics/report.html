@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Thống kê doanh thu')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header><main>
+<a th:href="@{/}">← Trang chủ</a><h1>Thống kê doanh thu</h1>
+<p class="muted">Chỉ tính đơn hoàn tất. Đơn chưa hoàn tất và đơn đã hủy không được tính vào doanh thu. Ngày bán theo thời gian máy chủ cửa hàng.</p>
+<section class="panel"><h2>Chọn kỳ thống kê</h2><div class="report-filters">
+<form th:action="@{/statistics}" method="get"><input type="hidden" name="period" value="day"><label for="date">Theo ngày</label><input id="date" type="date" name="date" th:value="${date}" min="1900-01-01" max="9998-12-31" required><div class="actions"><button type="submit">Xem theo ngày</button></div></form>
+<form th:action="@{/statistics}" method="get"><input type="hidden" name="period" value="month"><label for="month">Theo tháng</label><input id="month" type="month" name="month" th:value="${month}" min="1900-01" max="9998-12" required><div class="actions"><button type="submit">Xem theo tháng</button></div></form>
+</div></section>
+<p class="alert error" role="alert" th:if="${error}" th:text="${error}"></p>
+<div th:if="${report != null}">
+<section class="panel"><h2 th:text="${label}"></h2><p>Số đơn hoàn tất: <strong id="order-count" th:text="${report.count}"></strong></p><h2>Tổng doanh thu: <span id="revenue" th:text="${#numbers.formatDecimal(report.revenue, 1, 'POINT', 2, 'COMMA')}"></span> VND</h2><p th:if="${report.count == 0}">Chưa có đơn hoàn tất trong kỳ này.</p></section>
+<section class="panel" th:if="${period == 'month'}"><h2>Doanh thu từng ngày</h2><div class="table-scroll"><table><thead><tr><th scope="col">Ngày</th><th scope="col">Số đơn hoàn tất</th><th scope="col">Doanh thu (VND)</th></tr></thead><tbody><tr th:each="day : ${report.days}"><td><a th:href="@{/statistics(period='day',date=${day.date})}" th:text="${#temporals.format(day.date,'dd/MM/yyyy')}"></a></td><td th:text="${day.count}"></td><td th:text="${#numbers.formatDecimal(day.revenue,1,'POINT',2,'COMMA')}"></td></tr></tbody></table></div></section>
+<section class="panel" th:if="${period == 'day' and report.count > 0}"><h2>Đơn hoàn tất trong ngày</h2><div class="table-scroll"><table><thead><tr><th scope="col">Mã đơn</th><th scope="col">Thời điểm bán</th><th scope="col">Người bán</th><th scope="col">Tổng tiền (VND)</th></tr></thead><tbody><tr th:each="order : ${report.orders}"><td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="${order.id}"></a></td><td th:text="${#temporals.format(order.createdAt,'dd/MM/yyyy HH:mm:ss')}"></td><td th:text="${order.seller}"></td><td th:text="${#numbers.formatDecimal(order.total,1,'POINT',2,'COMMA')}"></td></tr></tbody></table></div></section>
+</div></main></body></html>

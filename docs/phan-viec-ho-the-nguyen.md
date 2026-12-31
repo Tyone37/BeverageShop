@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | 1 | FR-01, FR-02; UC-01, UC-05: đăng nhập/đăng xuất và quản lý tài khoản nhân viên, giao diện Thymeleaf, kiểm thử | Đã triển khai trên `feature/nguyen-accounts` |
 | 2 | FR-12, UC-04: tra cứu danh sách/chi tiết đơn theo quyền, đọc snapshot lịch sử | Đã triển khai trên `feature/nguyen-order-history` |
-| 3 | EX-02, UC-09, BR-18: số đơn và doanh thu ngày/tháng, chỉ COMPLETED, chỉ MANAGER | Chưa triển khai |
-| 4 | Giao diện danh mục/tồn kho/nhập hàng/giỏ/xác nhận bán; tích hợp dịch vụ của Tú và Toàn | Chưa triển khai |
+| 3 | EX-02, UC-09, BR-18: số đơn và doanh thu ngày/tháng, chỉ COMPLETED, chỉ MANAGER | Đã triển khai trên `feature/nguyen-revenue-statistics` |
+| 4 | Tích hợp giao diện các nghiệp vụ còn lại theo phân công thống nhất của nhóm | Chưa triển khai; không tự nhận phần bán hàng của Toàn |
 | 5 | Hoàn thiện kiểm thử tích hợp, dữ liệu mẫu, hướng dẫn chạy và minh chứng báo cáo | Chưa triển khai |
 
 Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Không ghi nhận các mốc còn lại là hoàn tất. Các tài liệu Word gốc chỉ dùng để đối chiếu, chưa chỉnh sửa nội dung hay kết quả kiểm thử trong đó.
@@ -20,8 +20,8 @@ Dừng sau từng mốc để người dùng kiểm tra và tự commit/push. Kh
 - `AccountService.createStaff`, `updateStaff`, `setEnabled` tương ứng Hình 3.4 của hồ sơ UML. `currentSeller()` trong thiết kế được hiện thực bởi `CurrentActor.seller()` có sẵn, tiếp tục dùng chung cho kho và bán hàng.
 - Kho/bán hàng của Toàn đã có `CartService`, `CheckoutService`, `SaleLineSnapshot`, `SoldComponent`, chống gửi xác nhận lặp và kiểm thử tranh chấp. Giữ nguyên luồng này.
 - UML minh họa `Cart.createOrderFor()`, còn mã hiện tại dùng `BeverageOrder` để tính tổng VND. Giữ cách hiện thực đã kiểm chứng; không đổi ngược theo mã minh họa.
-- `OrderQueryService` đã bổ sung tại mốc 2, kiểm tra quyền trước khi đọc snapshot. `StatisticsService` và truy vấn đơn COMPLETED theo kỳ sẽ bổ sung tại mốc 3, qua phần order theo sơ đồ thành phần.
-- Phần CRUD danh mục/combo của Tú chưa có trong checkout hiện tại. Mốc giao diện phải tích hợp rõ phần này, không coi API chọn mặt hàng hiện có là đầy đủ FR-03/FR-04.
+- `OrderQueryService` đã bổ sung tại mốc 2, kiểm tra quyền trước khi đọc snapshot. Mốc 3 bổ sung `StatisticsService` dùng `OrderQueryService.completedOrders(start, end)` theo sơ đồ thành phần; cả hai service đều giới hạn MANAGER đang hoạt động.
+- Phần CRUD danh mục/combo của Tú chưa có trong checkout hiện tại. Không coi API chọn mặt hàng hiện có là đầy đủ FR-03/FR-04. Tài liệu giao giao diện Thymeleaf chung cho Nguyên nhưng không phân định từng màn hình; theo trao đổi với người dùng, chưa triển khai màn hình bán hàng, giữ nghiệp vụ bán hàng thuộc Toàn.
 
 ## Mốc 1: tài khoản và phân quyền
 
@@ -86,3 +86,21 @@ Chạy thử: dùng API bán hàng hiện có để tạo đơn bằng hai tài 
 Kiểm thử riêng: `mvn test -Dtest=OrderQueryTest`. Các ca dùng hai người bán thật, đơn được tạo qua `CheckoutService` và snapshot thực. Ca Selenium gắn tag `selenium`; ảnh lưu trong `target/order-screenshots/`. Cơ sở dữ liệu kiểm thử là H2, chưa kiểm chứng MySQL.
 
 Kết quả kiểm chứng mốc 2: `mvn -o -B -ntp clean verify` **BUILD SUCCESS**, đóng gói JAR thành công; **56 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua** (47 ca cũ và 9 ca tra cứu đơn mới, gồm Selenium). Đã xem ảnh danh sách và chi tiết trên Chrome desktop/cửa sổ nhỏ. Kiểm thử xác nhận quyền sở hữu trước khi truy vấn snapshot, từ chối tài khoản bị khóa, giữ lịch sử sau khi sửa danh mục và cho quản lý xem đơn của nhân viên đã khóa.
+
+## Mốc 3: thống kê doanh thu ngày/tháng
+
+- EX-02, UC-09, BR-18: `StatisticsService.dailyRevenue(date)` và `monthlyRevenue(month)` chỉ cộng số tiền thực tế của đơn `COMPLETED`. Đơn OPEN, PAID, CANCELED không được tính. Không nhân lại giá danh mục hoặc cộng thêm giá thành phần combo.
+- Đọc đơn qua `OrderQueryService.completedOrders(start, end)` và `OrderManagement.findBy(Interval)`, không truy cập kho hay sửa đơn. Truy vấn lọc lại cận cuối để kỳ là `[00:00 ngày đầu, 00:00 ngày kế tiếp/kế tháng)`, không đếm đơn đầu kỳ sau vào kỳ trước.
+- Kỳ dùng `dateCreated` của đơn theo thời gian máy chủ, cùng `BusinessTime` với luồng chốt đơn. Trong ứng dụng hiện tại tạo/hoàn tất đơn diễn ra cùng một giao dịch. Đây không phải thời điểm xác nhận hoàn tất riêng cho đơn nháp kéo dài nhiều ngày. Máy chạy demo hiện dùng múi giờ Việt Nam; khi triển khai cần giữ múi giờ máy chủ ổn định vì dữ liệu hiện lưu `LocalDateTime` không kèm múi giờ.
+- Báo cáo ngày hiển thị số đơn, tổng VND và các đơn để đối chiếu với lịch sử. Báo cáo tháng hiển thị đủ ngày trong tháng (kể cả ngày doanh thu 0), có liên kết mở báo cáo ngày. Kỳ không có đơn trả 0, không báo lỗi.
+- `/statistics` mặc định ngày hiện tại; `/statistics?period=day&date=2026-12-31`; `/statistics?period=month&month=2026-12`. Biểu mẫu từ chối ngày/tháng không hợp lệ, năm ngoài 1900–9998 và kỳ không hỗ trợ với HTTP 400.
+- Chỉ quản lý thấy lối vào **Thống kê doanh thu** trên trang chủ. Máy chủ và service từ chối STAFF hoặc quản lý bị khóa bằng 403; truy cập chưa đăng nhập chuyển tới đăng nhập. Ẩn liên kết không thay thế kiểm tra quyền.
+- Tổng tiền dùng BigDecimal, giữ phần lẻ và hiển thị hai chữ số thập phân. Việc đổi giá danh mục không ảnh hưởng doanh thu đã lưu.
+
+Chạy thử: build/chạy demo theo README, đăng nhập `manager`, chọn **Thống kê doanh thu**, chọn ngày hoặc tháng. Nếu chưa tạo đơn hoàn tất, số đơn và doanh thu đều bằng 0. Mốc này không bổ sung màn hình bán hàng, không tạo đơn giả vào dữ liệu demo.
+
+Kiểm thử riêng: `mvn test "-Dtest=StatisticsTest,StatisticsBrowserTest"`. JUnit kiểm tra loại trừ OPEN/PAID/CANCELED, tiền lẻ, giữ giá lịch sử, mốc 00:00, ngày nhuận, giao năm, kỳ trống, dữ liệu sai và phân quyền ở service/HTTP. Selenium tạo một đơn thực 76.000 VND qua CheckoutService trên H2 thử nghiệm, mở báo cáo ngày/tháng và đi tới chi tiết đơn. Ảnh tại `target/statistics-screenshots/` không đưa vào commit. Chưa kiểm chứng MySQL; dữ liệu của một kỳ được tổng hợp trong bộ nhớ, cần tối ưu truy vấn khi quy mô lớn.
+
+Kết quả mốc 3: `mvn -o -B -ntp test` đạt **64 ca, 0 thất bại, 0 lỗi, 0 bỏ qua** (56 ca cũ và 8 ca mới). Đã kiểm tra lại giao diện bằng Chrome sau khi điều chỉnh bố cục và xem ảnh desktop/cửa sổ nhỏ. Do người dùng đang chạy JAR cũ và muốn giữ ứng dụng hoạt động, build bằng bản POM tạm chỉ đổi `finalName` thành `app-statistics-preview`, chạy verify với `StatisticsBrowserTest` đạt và tạo executable JAR thành công. POM tạm đã được xóa; `pom.xml` gốc không đổi.
+
+Bản mới tại `target/app-statistics-preview.jar`. Khi sẵn sàng, dừng ứng dụng cũ rồi chạy `java -jar target/app-statistics-preview.jar --spring.profiles.active=demo` với các biến mật khẩu demo như README, sau đó đăng nhập quản lý và mở `/statistics`. Ứng dụng đang chạy không tự nhận thay đổi mã nguồn. Chạy build chuẩn ở lần sau cần dừng JAR cũ trước để Windows không khóa file đích.
