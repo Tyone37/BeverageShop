@@ -1,8 +1,6 @@
 # BeverageShop
 
-Ứng dụng cửa hàng đồ uống dùng **Java 25, Spring Boot 4.1.1 và Salespoint 11.0.0**. Nền tảng của **Nguyễn Thành Toàn** gồm ứng dụng/CSDL, tồn kho, phiếu nhập, Cart của Salespoint, tính tiền VND, chốt đơn tiền mặt mô phỏng và lưu lịch sử giá/thành phần combo. Mốc 1 của **Hồ Thế Nguyên** bổ sung đăng nhập/đăng xuất tiếng Việt và quản lý tài khoản nhân viên bằng Thymeleaf.
-
-[Phân công và tiến độ phần Hồ Thế Nguyên](docs/phan-viec-ho-the-nguyen.md): đăng nhập `manager` với profile demo rồi mở `/accounts` để tạo, sửa hồ sơ, khóa/mở khóa nhân viên. Các phần tra cứu đơn, thống kê và giao diện bán hàng được triển khai ở những mốc tiếp theo.
+Ứng dụng cửa hàng đồ uống dùng **Java 25, Spring Boot 4.1.1 và Salespoint 11.0.0**. Backend hỗ trợ quản lý và tìm kiếm đồ uống, combo, nhập kho, giỏ hàng, tính tiền VND, thanh toán tiền mặt mô phỏng và lưu lịch sử đơn hàng.
 
 [Mapping yêu cầu và phân công](docs/phan-viec-nguyen-thanh-toan.md) · [API và tích hợp](docs/api-kho-ban-hang.md) · [Quy ước nhóm](CONTRIBUTING.md).
 
@@ -50,8 +48,8 @@ Profile `mysql` dùng cùng entity/repository và driver MySQL, mức cô lập 
 
 ## Tích hợp công việc nhóm
 
-- Tú: dùng các mô hình `SellableItem`, `Beverage`, `Combo`, `ComboItem` và các Catalog hiện có để bổ sung quản trị danh mục/combo. Trong giao dịch tạo Beverage mới, gọi `inventoryService.initialize(beverage)` để tạo kho bằng 0. Không tạo kho cho Combo.
-- Nguyên: đã bổ sung quản trị tài khoản và Thymeleaf cho phần tài khoản; tiếp tục `OrderQueryService`, thống kê và giao diện các nghiệp vụ khác. Dùng UserAccount/Role của Salespoint; `CurrentActor` đọc người dùng hiện tại và kiểm tra trạng thái hoạt động. Tra cứu đơn phải lọc quyền trước khi lấy snapshot. Doanh thu chỉ lấy đơn COMPLETED.
+- Tú đã tích hợp [API danh mục, combo và tìm kiếm](docs/api-danh-muc.md) với kho và giỏ hàng (FR-03, FR-04, EX-01). Xem các ca kiểm thử trong `CatalogApiTest`.
+- Nguyên: bổ sung quản trị tài khoản, Thymeleaf, `OrderQueryService` và thống kê. Dùng UserAccount/Role của Salespoint; `CurrentActor` đọc người dùng hiện tại và kiểm tra trạng thái hoạt động. Tra cứu đơn phải lọc quyền trước khi lấy snapshot. Doanh thu chỉ lấy đơn COMPLETED.
 - Luồng bán hàng đã có API cùng DTO để Thymeleaf gọi. `OrderController` chỉ xóa Cart khi `CheckoutService.confirm()` đã commit; gửi lại cùng mã xác nhận trả về cùng đơn và không xóa một giỏ mua mới.
 
-Phần tài khoản hiện nằm trên nhánh `feature/nguyen-accounts`. Bàn giao từng chức năng để người dùng tự commit/push; không gộp trực tiếp vào `develop`.
+Các thay đổi được kiểm tra qua pull request trước khi gộp vào `develop`.

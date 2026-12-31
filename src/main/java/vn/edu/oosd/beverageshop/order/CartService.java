@@ -46,10 +46,9 @@ public class CartService {
         return quotes.summarize(cart);
     }
 
-    /** Danh sách tối thiểu cho quầy bán hàng; quản trị/tìm kiếm danh mục nằm trong CatalogService của Tú. */
-    public List<QuotedLine> offeredItems() {
+    public List<QuotedLine> offeredItems(String query) {
         actor.seller();
-        return quotes.offeredItems();
+        return quotes.offeredItems(query);
     }
 
     private void replace(Cart cart, ProductIdentifier id, int quantity) {
