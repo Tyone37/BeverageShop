@@ -33,9 +33,22 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler({IllegalArgumentException.class, ArithmeticException.class, ConstraintViolationException.class,
-            MethodArgumentNotValidException.class, HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+            HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiError> invalid(Exception failure) {
         return ResponseEntity.badRequest().body(new ApiError("INVALID_INPUT", "Dữ liệu không hợp lệ; số lượng phải là số nguyên dương trong phạm vi cho phép"));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> fields(MethodArgumentNotValidException failure) {
+        String message = failure.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(java.util.stream.Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(new ApiError("INVALID_INPUT", message));
+    }
+
+    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> stale(RuntimeException failure) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("CONCURRENT_UPDATE", "Dữ liệu đã thay đổi, vui lòng tải lại"));
     }
 
     @ExceptionHandler(PessimisticLockingFailureException.class)

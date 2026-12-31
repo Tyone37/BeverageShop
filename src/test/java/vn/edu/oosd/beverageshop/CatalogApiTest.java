@@ -1,0 +1,97 @@
+package vn.edu.oosd.beverageshop;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.salespointframework.useraccount.Password.UnencryptedPassword;
+import org.salespointframework.useraccount.Role;
+import org.salespointframework.useraccount.UserAccountManagement;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import vn.edu.oosd.beverageshop.catalog.BeverageCatalog;
+import vn.edu.oosd.beverageshop.inventory.BeverageInventory;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@WithMockUser(username = "catalog-manager", roles = "MANAGER")
+class CatalogApiTest {
+    @Autowired MockMvc mvc;
+    @Autowired BeverageCatalog beverages;
+    @Autowired BeverageInventory inventory;
+    @Autowired UserAccountManagement users;
+
+    final String code = "TEA-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    final String body = """
+            {"code":"%s","name":"Trà xanh","type":"TEA","brand":"Sen","volumeMl":330,
+             "packaging":"CAN","price":12000,"active":true}
+            """.formatted(code);
+
+    @BeforeEach
+    void setup() {
+        users.findByUsername("catalog-manager").orElseGet(() -> users.create("catalog-manager",
+                UnencryptedPassword.of("test-password"), Role.of("MANAGER")));
+        users.findByUsername("catalog-staff").orElseGet(() -> users.create("catalog-staff",
+                UnencryptedPassword.of("test-password"), Role.of("STAFF")));
+    }
+
+    String create() throws Exception {
+        String result = mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(result, "$.itemId");
+    }
+
+    @Test
+    void createsStockOnceAndPreservesIdentityAcrossEdits() throws Exception {
+        String id = create();
+        var beverage = beverages.findByCode(code).orElseThrow();
+        var stock = inventory.findByProduct(beverage).orElseThrow();
+        assertThat(stock.getQuantity().getAmount()).isZero();
+        mvc.perform(put("/api/beverages/{id}", id).with(csrf()).contentType("application/json")
+                        .content(body.replace("12000","15000").replace("330","500").replace("Trà xanh","Trà sen")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/beverages/{id}", id).with(user("catalog-staff").roles("STAFF")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.price").value(15000))
+                .andExpect(jsonPath("$.name").value("Trà sen")).andExpect(jsonPath("$.volumeMl").value(500));
+        for (boolean active : new boolean[]{false, true}) {
+            mvc.perform(patch("/api/beverages/{id}/active", id).with(csrf()).contentType("application/json")
+                            .content("{\"active\":" + active + "}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(active));
+        }
+        assertThat(inventory.findByProduct(beverage).orElseThrow().getId()).isEqualTo(stock.getId());
+    }
+
+    @Test
+    void rejectsDuplicateAndChangingCode() throws Exception {
+        String id = create();
+        mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json")
+                        .content(body.replace(code, " " + code.toLowerCase() + " ")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_CODE"));
+        mvc.perform(put("/api/beverages/{id}", id).with(csrf()).contentType("application/json")
+                        .content(body.replace(code, "NEW")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IMMUTABLE_CODE"));
+    }
+
+    @Test
+    void rejectsInvalidFieldsAndUnauthorizedWrites() throws Exception {
+        mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json")
+                        .content(body.replace("330","0").replace("12000","-1").replace("Sen"," ")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message",
+                        org.hamcrest.Matchers.containsString("volumeMl")));
+        mvc.perform(post("/api/beverages").with(csrf()).with(user("catalog-staff").roles("STAFF"))
+                        .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/beverages").contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        assertThat(beverages.findByCode(code)).isEmpty();
+    }
+}

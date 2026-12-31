@@ -25,10 +25,16 @@ public class Beverage extends SellableItem {
                     String brand, int volumeMl, PackagingType packaging) {
         super(name, price);
         this.code = requireText(code);
-        this.brand = requireText(brand);
-        if (this.code.length() > 30 || this.brand.length() > 100 || volumeMl <= 0) {
-            throw new IllegalArgumentException("Mã tối đa 30 ký tự, thương hiệu tối đa 100 ký tự và dung tích phải dương");
+        if (this.code.length() > 30) throw new IllegalArgumentException("Mã tối đa 30 ký tự");
+        describe(type, brand, volumeMl, packaging);
+    }
+
+    void describe(BeverageType type, String brand, int volumeMl, PackagingType packaging) {
+        String label = requireText(brand);
+        if (label.length() > 100 || volumeMl <= 0) {
+            throw new IllegalArgumentException("Thương hiệu tối đa 100 ký tự và dung tích phải dương");
         }
+        this.brand = label;
         this.type = Objects.requireNonNull(type);
         this.packaging = Objects.requireNonNull(packaging);
         this.volumeMl = volumeMl;

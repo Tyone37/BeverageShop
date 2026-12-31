@@ -1,0 +1,35 @@
+package vn.edu.oosd.beverageshop.catalog;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import vn.edu.oosd.beverageshop.catalog.CatalogService.Details;
+import vn.edu.oosd.beverageshop.catalog.CatalogService.Form;
+
+@RestController
+@RequestMapping("/api/beverages")
+public class CatalogController {
+    private final CatalogService catalog;
+
+    public CatalogController(CatalogService catalog) { this.catalog = catalog; }
+
+    @GetMapping("/{id}")
+    public Details details(@PathVariable String id) { return catalog.details(id); }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Details create(@Valid @RequestBody Form form) { return catalog.create(form); }
+
+    @PutMapping("/{id}")
+    public Details update(@PathVariable String id, @Valid @RequestBody Form form) {
+        return catalog.update(id, form);
+    }
+
+    public record Status(@NotNull Boolean active) {}
+
+    @PatchMapping("/{id}/active")
+    public Details setActive(@PathVariable String id, @Valid @RequestBody Status status) {
+        return catalog.setActive(id, status.active());
+    }
+}
