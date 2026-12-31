@@ -36,8 +36,26 @@ H2 thử nghiệm dùng tên ngẫu nhiên trong `application-test.properties`, 
 | EX-02/BR-18, COMPLETED, ngày/tháng, ngày nhuận, cận thời gian và quyền | StatisticsTest, StatisticsBrowserTest |
 | Dữ liệu khởi tạo và ánh xạ Salespoint | DemoDataInitializerTest, SalespointMappingTest |
 | Luồng phối hợp ba thành viên | SystemIntegrationTest |
+| Đúng dữ liệu TC-01–TC-08 của Bảng 6.2 | ReportAcceptanceTest |
 
-## Kết quả kiểm chứng ngày 31/12/2026
+## Bổ sung test đúng Bảng 6.2
+
+`ReportAcceptanceTest` gồm 8 phương thức `tc01_...` đến `tc08_...`, chạy bằng `mvn test "-Dtest=ReportAcceptanceTest"`. Mỗi ca dùng dữ liệu riêng và phiên đăng nhập thật. Không có giao dịch bao ngoài test để che mất lỗi commit/rollback. Các spy chỉ gây lỗi có chủ đích ở TC-06; các nghiệp vụ khác gọi triển khai thật.
+
+| Mã | Kiểm tra tự động chính xác |
+| --- | --- |
+| TC-01 | STAFF bị 403 với POST/PUT đồ uống, PATCH giá/trạng thái đồ uống, POST/PUT/PATCH trạng thái combo và POST nhập kho. Gửi CSRF hợp lệ để kiểm tra quyền nghiệp vụ; giá, trạng thái, tồn và phiếu nhập không bị thay đổi. |
+| TC-02 | 2 Coca 12.000 + 1 Sprite 10.000: thành tiền dòng 24.000/10.000, tổng giỏ 34.000 VND. |
+| TC-03 | 0 và -2 ở thêm giỏ/nhập kho: HTTP 400, INVALID_INPUT và message không rỗng; không sửa giỏ, tồn hoặc tạo phiếu. Đây là phản hồi API, chưa xác nhận thông báo trên màn hình bán/nhập kho. |
+| TC-04 | NG02 tồn 2, mua 3: HTTP 409 INSUFFICIENT_STOCK; thông báo có mã hàng/số lượng, giỏ giữ nguyên, tồn vẫn 2 và không tạo đơn. |
+| TC-05 | Kho 20 Coca/15 Sprite; bán 2 combo (2 Coca + 1 Sprite) và 1 Coca: 76.000 VND, COMPLETED đã lưu, tồn 15/13, giỏ trống. |
+| TC-06 | Lần lượt giả lập lỗi thanh toán, lưu snapshot và hoàn tất đơn sau trừ kho: đơn/snapshot không tăng, tồn giữ nguyên, giỏ giữ nguyên, mã xác nhận chưa gắn đơn. |
+| TC-07 | Bán 1 Coca 12.000; sửa giá 15.000 rồi ngừng bán: dữ liệu danh mục mới đúng, tổng/đơn giá lịch sử và HTML chi tiết vẫn 12.000; thêm lại vào giỏ bị chặn. |
+| TC-08 | Ngày cố định 15/06/2060 có 2 COMPLETED 76.000/24.000 và 1 CANCELED 35.000: số đơn 2, doanh thu và HTML báo cáo 100.000; STAFF nhận 403, không thấy số tiền. |
+
+TC-08 dùng fixture `OrderManagement` và thời gian lịch sử cố định để không phụ thuộc ngày chạy. Đây là dữ liệu kiểm thử, không thêm luồng hủy đơn hoặc đơn giả vào demo. Tên testcase trong XML Surefire là bằng chứng ánh xạ mã TC với kết quả; 8 ca này nằm trong tổng bộ test, không cộng lặp các lượt chạy.
+
+## Mốc kiểm chứng ban đầu ngày 31/12/2026
 
 - Hai ca `SystemIntegrationTest`: 2 đạt, 0 lỗi, 0 bỏ qua.
 - Toàn bộ bản tích hợp: **79 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua; BUILD SUCCESS**, gồm 64 ca trước đó, 13 ca danh mục/combo và 2 ca D04 mới.
@@ -45,8 +63,16 @@ H2 thử nghiệm dùng tên ngẫu nhiên trong `application-test.properties`, 
 - Để giữ ứng dụng đang chạy, lần kiểm chứng này dùng bản sao POM tạm tại gốc dự án, chỉ bổ sung `build.directory=${project.basedir}/target/d04-verification`, rồi chạy `mvn -o -B -ntp -f .d04-build.pom.xml clean verify`. Không thay dependency, mã nguồn hay cấu hình test; POM tạm đã được xóa sau khi chạy. `pom.xml` gốc không đổi.
 - Minh chứng cục bộ: `target/d04-verify.log`, XML/TXT tại `target/d04-verification/surefire-reports/`, JAR tại `target/d04-verification/app-0.0.1-SNAPSHOT.jar`. Các artifact này không đưa vào Git; trên máy khác chạy lệnh chuẩn phía trên để tạo lại.
 
+## Kết quả bổ sung Bảng 6.2 ngày 31/12/2026
+
+- Chạy riêng `ReportAcceptanceTest`: **8/8 đạt**. TC-03 xác nhận thông báo lỗi API, chưa xác nhận hiển thị trên màn hình bán/nhập kho.
+- Chạy lại toàn bộ: **87 ca đạt, 0 thất bại, 0 lỗi, 0 bỏ qua; BUILD SUCCESS**. Gồm 79 ca trước và 8 ca mới, có JUnit và Selenium; executable JAR đóng gói thành công.
+- Lệnh kiểm chứng: `mvn -o -B -ntp -f .table62-build.pom.xml clean verify`. POM tạm chỉ đổi `build.directory` sang `target/table62-verification` để không ghi đè JAR người dùng đang chạy; đã xóa POM tạm, không đổi `pom.xml` gốc. Khi server cũ đã dừng, người nhận có thể chạy `mvn -B -ntp clean verify` theo cấu hình chuẩn.
+- Minh chứng: `target/table62-verify.log`, `target/table62-verification/surefire-reports/TEST-vn.edu.oosd.beverageshop.ReportAcceptanceTest.xml` và các XML/TXT của toàn bộ suite. Log lỗi do TC-06 cố ý gây ra là dự kiến; kết luận dựa trên tổng kết Surefire, không chỉ tìm chữ ERROR trong log.
+- Không sửa mã nghiệp vụ. Không phát hiện lỗi nghiệp vụ mới trong các ca bổ sung. Cảnh báo CDP của Selenium không làm test thất bại. Commit/CI của thay đổi mới cần ghi sau khi người dùng push.
+
 ## Giới hạn bàn giao
 
 MockMvc kiểm tra qua controller/security/service/database, không phải kiểm thử mạng hay trình duyệt. Các test Selenium hiện có bổ sung kiểm tra giao diện tài khoản, lịch sử và doanh thu; chưa có màn hình bán hàng để kiểm thử trọn luồng bằng trình duyệt.
 
-Kết quả H2 không thay thế việc kiểm chứng MySQL. D05 (hướng dẫn cài đặt, dữ liệu và kịch bản demo) cùng cập nhật minh chứng vào báo cáo Word là phần bàn giao tiếp theo. Chưa xác nhận kết quả CI trên GitHub cho commit D04 chưa được push.
+Kết quả H2 không thay thế việc kiểm chứng MySQL. D05 đã có trong `docs/D05-huong-dan-cai-dat-du-lieu-mau.md`. Bản Word cập nhật nằm ở `docs/Nhóm 5 - Báo cáo tổng kết - D04-D05.docx`; file gốc Downloads được giữ nguyên. Chưa xác nhận kết quả CI trên GitHub cho phần bổ sung TC-01–TC-08 chưa được push.
