@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Sửa hồ sơ nhân viên')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header>
+<main class="narrow"><a th:href="@{/accounts}">← Danh sách nhân viên</a><h1>Sửa hồ sơ nhân viên</h1>
+<form class="panel" th:action="@{/accounts/{id}/edit(id=${staff.id})}" th:object="${form}" method="post">
+  <p>Tên đăng nhập: <strong th:text="${staff.username}"></strong></p>
+  <p class="alert error" role="alert" th:if="${#fields.hasAnyErrors()}">Chưa lưu thay đổi. Vui lòng kiểm tra các trường bên dưới.</p>
+  <p class="field-error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+  <div th:replace="~{account/layout :: profileFields}"></div>
+  <div class="actions"><button type="submit">Lưu hồ sơ</button><a th:href="@{/accounts}">Hủy</a></div>
+</form></main></body></html>

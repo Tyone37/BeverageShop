@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Thêm nhân viên')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header>
+<main class="narrow"><a th:href="@{/accounts}">← Danh sách nhân viên</a><h1>Thêm nhân viên</h1>
+<form class="panel" th:action="@{/accounts}" th:object="${form}" method="post">
+  <div class="alert error" role="alert" th:if="${#fields.hasAnyErrors()}">Chưa lưu tài khoản. Vui lòng kiểm tra các trường bên dưới.<p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p></div>
+  <label for="username">Tên đăng nhập</label><input id="username" th:field="*{username}" minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}" autocomplete="off" required>
+  <small>3–50 chữ, số hoặc dấu . _ -; không thay đổi sau khi tạo.</small><p class="field-error" th:errors="*{username}"></p>
+  <label for="password">Mật khẩu ban đầu</label><input id="password" name="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required>
+  <small>8–64 ký tự. Nhập lại mật khẩu nếu biểu mẫu có lỗi.</small><p class="field-error" th:errors="*{password}"></p><p class="field-error" th:errors="*{passwordWithinByteLimit}"></p>
+  <div th:replace="~{account/layout :: profileFields}"></div>
+  <p class="muted">Tài khoản mới có vai trò Nhân viên bán hàng và được kích hoạt ngay.</p>
+  <div class="actions"><button type="submit">Tạo tài khoản</button><a th:href="@{/accounts}">Hủy</a></div>
+</form></main></body></html>

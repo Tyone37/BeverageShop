@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Tài khoản nhân viên')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header>
+<main><a th:href="@{/}">← Trang chủ</a><div class="heading"><div><p class="eyebrow">QUẢN LÝ NHÂN SỰ</p><h1>Tài khoản nhân viên</h1></div><a class="button" th:href="@{/accounts/new}">Thêm nhân viên</a></div>
+  <p class="alert success" role="status" th:if="${success}" th:text="${success}"></p>
+  <div class="panel"><p class="muted">Khóa tài khoản sẽ dừng quyền sử dụng; lịch sử đơn hàng của nhân viên vẫn được giữ lại.</p>
+  <p th:if="${#lists.isEmpty(accounts)}">Chưa có tài khoản nhân viên. Chọn “Thêm nhân viên” để bắt đầu.</p>
+  <div class="table-scroll" th:unless="${#lists.isEmpty(accounts)}"><table>
+    <thead><tr><th scope="col">Tên đăng nhập</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody><tr th:each="staff : ${accounts}">
+      <td th:text="${staff.username}"></td><td th:text="${(staff.lastName ?: '') + ' ' + (staff.firstName ?: '')}"></td><td th:text="${staff.email}"></td>
+      <td><span class="badge" th:classappend="${staff.enabled} ? 'active' : 'locked'" th:text="${staff.enabled} ? 'Đang hoạt động' : 'Đã khóa'"></span></td>
+      <td><div class="actions"><a th:href="@{/accounts/{id}/edit(id=${staff.id})}" th:aria-label="'Sửa hồ sơ ' + ${staff.username}">Sửa hồ sơ</a>
+        <form th:action="@{/accounts/{id}/status(id=${staff.id})}" method="post"><input type="hidden" name="enabled" th:value="${!staff.enabled}"><button class="secondary" type="submit" th:text="${staff.enabled} ? 'Khóa' : 'Mở khóa'" th:aria-label="(${staff.enabled} ? 'Khóa ' : 'Mở khóa ') + ${staff.username}"></button></form>
+      </div></td>
+    </tr></tbody>
+  </table></div></div>
+</main></body></html>
