@@ -4,10 +4,20 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' · BeverageShop'">BeverageShop</title>
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/business.css}">
 </head>
 <body>
-<header th:fragment="header">
+<header class="shop-header" th:fragment="header">
   <a class="brand" th:href="@{/}">BeverageShop</a>
+  <nav class="shop-nav" aria-label="Chức năng cửa hàng" th:if="${shopUser != null}">
+    <a th:href="@{/sales}" th:attr="aria-current=${shopSection == 'sales' or shopSection == 'cart' ? 'page' : null}">Bán hàng</a>
+    <a th:href="@{/beverages}" th:attr="aria-current=${shopSection == 'beverages' ? 'page' : null}">Đồ uống</a>
+    <a th:href="@{/combos}" th:attr="aria-current=${shopSection == 'combos' ? 'page' : null}">Combo</a>
+    <a th:href="@{/inventory}" th:attr="aria-current=${shopSection == 'inventory' ? 'page' : null}">Kho hàng</a>
+    <a th:href="@{/orders}" th:attr="aria-current=${shopSection == 'orders' ? 'page' : null}">Đơn hàng</a>
+    <a th:if="${shopUser.manager}" th:href="@{/statistics}" th:attr="aria-current=${shopSection == 'statistics' ? 'page' : null}">Doanh thu</a>
+    <a th:if="${shopUser.manager}" th:href="@{/accounts}" th:attr="aria-current=${shopSection == 'accounts' ? 'page' : null}">Nhân viên</a>
+  </nav>
   <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Đăng xuất</button></form>
 </header>
 <div th:fragment="profileFields">

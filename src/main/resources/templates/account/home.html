@@ -4,6 +4,8 @@
 <body><header th:replace="~{account/layout :: header}"></header>
 <main><p class="eyebrow">CỬA HÀNG ĐỒ UỐNG</p><h1>Xin chào, <span th:text="${username}"></span></h1>
   <p class="muted" th:text="${manager} ? 'Quản lý cửa hàng' : 'Nhân viên bán hàng'"></p>
+  <section class="panel"><h2>Bán hàng tại quầy</h2><p>Chọn đồ uống hoặc combo, kiểm tra giỏ hàng và xác nhận thanh toán tiền mặt.</p><a class="button" th:href="@{/sales}">Mở quầy bán hàng</a></section>
+  <section class="panel"><h2>Danh mục và kho hàng</h2><p>Tra cứu mã hàng, giá bán, thông tin đồ uống và số lượng hiện có.</p><div class="actions"><a th:href="@{/beverages}">Danh mục đồ uống</a><a th:href="@{/combos}">Danh mục combo</a><a th:href="@{/inventory}">Tồn kho và phiếu nhập</a></div></section>
   <section class="panel" th:if="${manager}"><h2>Tài khoản nhân viên</h2><p>Tạo tài khoản, cập nhật hồ sơ và quản lý trạng thái hoạt động.</p><a class="button" th:href="@{/accounts}">Quản lý nhân viên</a></section>
   <section class="panel"><h2>Lịch sử đơn hàng</h2><p>Tra cứu giao dịch và xem chi tiết hàng đã bán.</p><a class="button" th:href="@{/orders}">Tra cứu đơn hàng</a></section>
   <section class="panel" th:if="${manager}"><h2>Doanh thu cửa hàng</h2><p>Xem số đơn hoàn tất và doanh thu theo ngày hoặc tháng.</p><a class="button" th:href="@{/statistics}">Thống kê doanh thu</a></section>
