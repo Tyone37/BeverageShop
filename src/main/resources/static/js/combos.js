@@ -1,4 +1,4 @@
-import {api, el, id, manager, money, decimalText, quantity, price, notice, showError, clearNotice, loaded, button, busy,
+import {api, el, id, manager, money, decimalText, bindPrice, quantity, price, notice, showError, clearNotice, loaded, button, busy,
     emptyRow, stateBadge, consumeFlash, saved, searchEvents, statusAction} from './shop-api.js';
 
 async function list() {
@@ -71,6 +71,7 @@ async function form() {
         item.items.forEach(addRow);
         if (item.items.some(part => !part.active)) notice('Combo có thành phần đã ngừng bán. Hãy bỏ hoặc thay thành phần đó trước khi lưu.');
     } else addRow();
+    bindPrice(form.elements.price);
     loaded(); form.hidden = false;
     form.addEventListener('submit', async event => {
         event.preventDefault(); clearNotice();

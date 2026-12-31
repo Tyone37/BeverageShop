@@ -110,10 +110,55 @@ export function quantity(value) {
     return number;
 }
 
+// Keep the amount as text throughout, including prices beyond Number.MAX_SAFE_INTEGER.
+function groupPrice(text) {
+    const [whole, fraction] = text.split(',');
+    return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction === undefined ? '' : ',' + fraction);
+}
+
+export function bindPrice(input) {
+    input.value = groupPrice(input.value.replace('.', ','));
+    input.addEventListener('beforeinput', event => {
+        const pos = input.selectionStart;
+        if (pos !== input.selectionEnd) return;
+        // Skip a grouping mark when deleting the adjacent digit.
+        if (event.inputType === 'deleteContentBackward' && input.value[pos - 1] === '.') {
+            input.setSelectionRange(pos - 2, pos);
+        } else if (event.inputType === 'deleteContentForward' && input.value[pos] === '.') {
+            input.setSelectionRange(pos, pos + 2);
+        }
+    });
+    input.addEventListener('input', event => {
+        if (event.isComposing) return;
+        let text = input.value;
+        const pos = input.selectionStart;
+        // Accept a decimal key or a pasted API decimal as well as Vietnamese notation.
+        if (event.inputType === 'insertText' && event.data === '.') {
+            text = text.slice(0, pos - 1) + ',' + text.slice(pos);
+        } else if (/^\d+\.\d{1,2}$/.test(text) && !event.inputType?.startsWith('delete')) {
+            text = text.replace('.', ',');
+        }
+        const raw = text.replaceAll('.', '');
+        if (!/^\d{0,17}(,\d{0,2})?$/.test(raw)) {
+            input.setCustomValidity('Chỉ nhập tối đa 17 chữ số phần nguyên và 2 chữ số thập phân.');
+            return;
+        }
+        input.setCustomValidity('');
+        const formatted = groupPrice(raw);
+        const right = text.slice(pos).replaceAll('.', '').length;
+        input.value = formatted;
+        let caret = formatted.length;
+        for (let n = 0; n < right && caret > 0;) {
+            if (formatted[--caret] !== '.') n++;
+        }
+        input.setSelectionRange(caret, caret);
+    });
+}
+
 export function price(value) {
-    const decimal = value.trim();
+    const decimal = value.trim().replaceAll('.', '').replace(',', '.');
     if (!/^\d{1,17}(\.\d{1,2})?$/.test(decimal) || !/[1-9]/.test(decimal)) {
-        throw new Error('Giá bán phải lớn hơn 0, tối đa 17 chữ số phần nguyên và 2 chữ số thập phân; không dùng dấu phân cách hàng nghìn.');
+        throw new Error('Giá bán phải lớn hơn 0, tối đa 17 chữ số phần nguyên và 2 chữ số thập phân.');
     }
     // Jackson binds a decimal string to BigDecimal without a binary floating-point conversion.
     return decimal;

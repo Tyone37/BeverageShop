@@ -139,7 +139,7 @@ class BusinessUiBrowserTest {
         driver.findElement(By.id("status-confirm")).click(); wait.until(d -> !d.findElement(By.id("status-dialog")).isDisplayed());
 
         go("/combos/" + comboId + "/edit"); visible("combo-form");
-        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo("32000");
+        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo("32.000");
         selectComponent(0, createdCoke.getId().toString(), "1"); selectComponent(1, createdSprite.getId().toString(), "2");
         driver.findElement(By.id("save-combo")).click(); wait.until(d -> d.getCurrentUrl().endsWith("/combos"));
         go("/combos/" + comboId + "/edit"); visible("combo-form"); fill("price", "35000");
@@ -305,7 +305,7 @@ class BusinessUiBrowserTest {
         wait.until(d -> d.findElement(By.id("page-notice")).getText().contains("đã tồn tại"));
         assertThat(driver.findElement(By.id("name")).getAttribute("value")).isEqualTo("Không được mất tên đã nhập");
         go("/beverages/" + coke.getId() + "/edit"); visible("beverage-form");
-        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo("12000");
+        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo("12.000");
         fill("brand", "Đổi thương hiệu, giữ nguyên giá"); driver.findElement(By.id("save-beverage")).click();
         wait.until(d -> d.getCurrentUrl().endsWith("/beverages"));
         assertThat(beverages.findById(coke.getId()).orElseThrow().getBrand()).isEqualTo("Đổi thương hiệu, giữ nguyên giá");
@@ -315,7 +315,7 @@ class BusinessUiBrowserTest {
         assertThat(beverages.findById(coke.getId()).orElseThrow().getPrice().getNumber().numberValueExact(BigDecimal.class)).isEqualByComparingTo(exact);
         wait.until(d -> d.findElement(By.cssSelector("tr[data-item-id='" + coke.getId() + "']")).getText().contains("99.999.999.999.999.999,99"));
         go("/beverages/" + coke.getId() + "/edit"); visible("beverage-form");
-        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo(exact);
+        assertThat(driver.findElement(By.id("price")).getAttribute("value")).isEqualTo("99.999.999.999.999.999,99");
     }
 
     @Test void receiptHistoryPaginatesWithinTheSelectedBeverage() {
