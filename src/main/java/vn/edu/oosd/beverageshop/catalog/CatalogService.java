@@ -5,7 +5,6 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import org.javamoney.moneta.Money;
 import org.salespointframework.catalog.Product.ProductIdentifier;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +20,13 @@ import vn.edu.oosd.beverageshop.shared.Vnd;
 @PreAuthorize("hasRole('MANAGER')")
 public class CatalogService {
     private final BeverageCatalog beverages;
+    private final SellableItemCatalog products;
     private final CurrentActor actor;
     private final InventoryService inventory;
 
-    public CatalogService(BeverageCatalog beverages, CurrentActor actor, InventoryService inventory) {
+    public CatalogService(BeverageCatalog beverages, SellableItemCatalog products,
+                          CurrentActor actor, InventoryService inventory) {
+        this.products = products;
         this.beverages = beverages;
         this.actor = actor;
         this.inventory = inventory;
@@ -59,16 +61,10 @@ public class CatalogService {
     public Details create(@Valid Form form) {
         actor.manager();
         String code = ProductCode.normalize(form.code());
-        if (beverages.existsByCodeIgnoreCase(code)) throw ProductCode.duplicate();
         Beverage beverage = new Beverage(code, form.name(), Money.of(form.price(), "VND"),
                 form.type(), form.brand(), form.volumeMl(), form.packaging());
         beverage.setActive(form.active());
-        try {
-            beverage = beverages.save(beverage);
-            beverages.flush();
-        } catch (DataIntegrityViolationException concurrentInsert) {
-            throw ProductCode.duplicate();
-        }
+        beverage = products.insert(beverage);
         inventory.initialize(beverage);
         return Details.of(beverage);
     }

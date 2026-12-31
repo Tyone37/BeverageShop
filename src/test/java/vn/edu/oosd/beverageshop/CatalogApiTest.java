@@ -94,4 +94,72 @@ class CatalogApiTest {
                 .andExpect(status().isForbidden());
         assertThat(beverages.findByCode(code)).isEmpty();
     }
+
+    String comboForm(String beverageId) {
+        return """
+                {"code":"CB-%s","name":"Cặp trà","price":21000,"active":true,
+                 "items":[{"beverageId":"%s","units":2}]}
+                """.formatted(code, beverageId);
+    }
+
+    String createCombo(String input) throws Exception {
+        String result = mvc.perform(post("/api/combos").with(csrf()).contentType("application/json").content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.available").value(true))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(result, "$.itemId");
+    }
+
+    void active(String path, boolean value) throws Exception {
+        mvc.perform(patch(path + "/active").with(csrf()).contentType("application/json")
+                .content("{\"active\":" + value + "}")).andExpect(status().isOk());
+    }
+
+    @Test
+    void updatesComboAndFollowsBeverageStatusAtPointOfSale() throws Exception {
+        String id = create();
+        String form = comboForm(id);
+        String combo = createCombo(form);
+        mvc.perform(put("/api/combos/{id}", combo).with(csrf()).contentType("application/json")
+                        .content(form.replace(":2}",":3}").replace("21000","30000")))
+                .andExpect(status().isOk());
+        active("/api/beverages/" + id, false);
+        mvc.perform(get("/api/combos/{id}", combo)).andExpect(jsonPath("$.available").value(false))
+                .andExpect(jsonPath("$.price").value(30000)).andExpect(jsonPath("$.items[0].units").value(3));
+        mvc.perform(post("/api/cart/items").with(csrf()).contentType("application/json")
+                        .content("{\"itemId\":\"" + combo + "\",\"quantity\":1}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRODUCT_INACTIVE"));
+        active("/api/combos/" + combo, false);
+        active("/api/beverages/" + id, true);
+        active("/api/combos/" + combo, true);
+        mvc.perform(get("/api/combos/{id}", combo)).andExpect(jsonPath("$.available").value(true));
+    }
+
+    @Test
+    void validatesComponentsAndPermissions() throws Exception {
+        String id = create();
+        String form = comboForm(id);
+        mvc.perform(post("/api/combos").with(csrf()).with(user("catalog-staff").roles("STAFF"))
+                        .contentType("application/json").content(form)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json").content(form.replace(":2}",":1}")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_UNITS"));
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json").content(form.replace(":2}",":0}")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json")
+                        .content(form.replace("}]", "},{\"beverageId\":\"" + id + "\",\"units\":1}]")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_COMPONENT"));
+        active("/api/beverages/" + id, false);
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json").content(form))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRODUCT_INACTIVE"));
+    }
+
+    @Test
+    void sharesBusinessCodesAcrossProductTypes() throws Exception {
+        String form = comboForm(create());
+        mvc.perform(post("/api/combos").with(csrf()).contentType("application/json").content(form.replace("CB-", "")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_CODE"));
+        createCombo(form);
+        mvc.perform(post("/api/beverages").with(csrf()).contentType("application/json")
+                        .content(body.replace(code, "CB-" + code)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_CODE"));
+    }
 }

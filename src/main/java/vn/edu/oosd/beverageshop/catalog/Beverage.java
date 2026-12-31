@@ -9,8 +9,6 @@ import javax.money.MonetaryAmount;
 
 @Entity
 public class Beverage extends SellableItem {
-    @Column(unique = true, length = 30)
-    private String code;
     @Enumerated(EnumType.STRING)
     private BeverageType type;
     @Column(length = 100)
@@ -23,9 +21,7 @@ public class Beverage extends SellableItem {
 
     public Beverage(String code, String name, MonetaryAmount price, BeverageType type,
                     String brand, int volumeMl, PackagingType packaging) {
-        super(name, price);
-        this.code = requireText(code);
-        if (this.code.length() > 30) throw new IllegalArgumentException("Mã tối đa 30 ký tự");
+        super(code, name, price);
         describe(type, brand, volumeMl, packaging);
     }
 
@@ -40,7 +36,6 @@ public class Beverage extends SellableItem {
         this.volumeMl = volumeMl;
     }
 
-    public String getCode() { return code; }
     public BeverageType getType() { return type; }
     public String getBrand() { return brand; }
     public int getVolumeMl() { return volumeMl; }

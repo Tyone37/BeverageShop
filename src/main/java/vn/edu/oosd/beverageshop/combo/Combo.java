@@ -21,8 +21,16 @@ public class Combo extends SellableItem {
     protected Combo() {}
 
     public Combo(String name, MonetaryAmount price, List<ComboItem> items) {
-        super(name, price);
+        this("CB-" + java.util.UUID.randomUUID().toString().substring(0, 24), name, price, items);
+    }
+
+    public Combo(String code, String name, MonetaryAmount price, List<ComboItem> items) {
+        super(code, name, price);
         replaceItems(items);
+    }
+
+    public boolean isAvailable() {
+        return isActive() && items.stream().allMatch(item -> item.getBeverage().isActive());
     }
 
     public List<ComboItem> getItems() { return List.copyOf(items); }

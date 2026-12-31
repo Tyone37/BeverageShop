@@ -5,6 +5,4 @@ import org.salespointframework.catalog.Catalog;
 
 public interface BeverageCatalog extends Catalog<Beverage> {
     Optional<Beverage> findByCode(String code);
-    boolean existsByCodeIgnoreCase(String code);
-    void flush();
 }

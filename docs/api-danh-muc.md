@@ -22,3 +22,16 @@ Kết quả có thêm `itemId` do Salespoint sinh, dùng làm `{id}` và để t
 - packaging nhận CAN, BOTTLE, CARTON, CUP, OTHER.
 - Khi gặp 400 (sai trường), 403 (quyền/CSRF), 404 (không tìm thấy) hoặc 409 (mã trùng, đổi mã, xung đột), giao diện giữ biểu mẫu và hiển thị message nếu có. Chỉ xóa dữ liệu nhập sau khi lưu thành công.
 - Không xóa vật lý. Ngừng bán đồ uống sẽ chặn bán cả combo chứa đồ uống đó. Chỉnh sửa không khởi tạo lại kho.
+
+## Combo (EX-01, BR-16, BR-17)
+
+Các phương thức POST, GET, PUT, PATCH và quyền tương tự bảng trên, thay `/api/beverages` bằng `/api/combos`. Mã dùng chung với đồ uống. Combo không có bản ghi kho riêng.
+
+```json
+{"code":"CB-TRA","name":"Cặp trà","price":21000,"active":true,
+ "items":[{"beverageId":"<itemId của TEA-330>","units":2}]}
+```
+
+POST và PUT chỉ nhận đồ uống đang kinh doanh. Mỗi đồ uống xuất hiện một lần với units nguyên dương. Tổng ít nhất hai đơn vị, có thể cùng loại. PUT thay toàn bộ danh sách. GET trả kèm tên, mã và trạng thái từng đồ uống. Trường `active` là lựa chọn của quản lý, `available` cho biết cả combo và mọi thành phần đều đang kinh doanh. Tồn kho được kiểm tra khi bán theo API của Toàn.
+
+Với dữ liệu demo tạo mới, mã combo mẫu là DEMO-COMBO. Combo cũ từ trước khi bổ sung mã có thể có code null, vẫn có thể dùng itemId để tra cứu và bán.
