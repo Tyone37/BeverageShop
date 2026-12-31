@@ -6,4 +6,5 @@
   <p class="muted" th:text="${manager} ? 'Quản lý cửa hàng' : 'Nhân viên bán hàng'"></p>
   <section class="panel" th:if="${manager}"><h2>Tài khoản nhân viên</h2><p>Tạo tài khoản, cập nhật hồ sơ và quản lý trạng thái hoạt động.</p><a class="button" th:href="@{/accounts}">Quản lý nhân viên</a></section>
   <section class="panel"><h2>Lịch sử đơn hàng</h2><p>Tra cứu giao dịch và xem chi tiết hàng đã bán.</p><a class="button" th:href="@{/orders}">Tra cứu đơn hàng</a></section>
+  <section class="panel" th:if="${manager}"><h2>Doanh thu cửa hàng</h2><p>Xem số đơn hoàn tất và doanh thu theo ngày hoặc tháng.</p><a class="button" th:href="@{/statistics}">Thống kê doanh thu</a></section>
 </main></body></html>
