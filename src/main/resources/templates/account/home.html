@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Trang chủ')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header>
+<main>
+  <section class="home-hero">
+    <div>
+      <p class="eyebrow">CỬA HÀNG ĐỒ UỐNG</p>
+      <h1>Xin chào, <span th:text="${username}"></span></h1>
+      <p class="muted">Chọn nghiệp vụ bên dưới để bán hàng, cập nhật danh mục, theo dõi kho hoặc tra cứu đơn hàng.</p>
+    </div>
+    <span class="role-pill" th:text="${manager} ? 'Quản lý cửa hàng' : 'Nhân viên bán hàng'"></span>
+  </section>
+
+  <div class="home-grid">
+    <section class="panel home-card">
+      <div class="home-card-top">
+        <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H6"/></svg></span>
+        <div><h2>Bán hàng tại quầy</h2><p>Chọn đồ uống hoặc combo, kiểm tra giỏ hàng và xác nhận thanh toán tiền mặt.</p></div>
+      </div>
+      <div class="actions"><a class="button" th:href="@{/sales}">Mở quầy bán hàng</a></div>
+    </section>
+
+    <section class="panel home-card">
+      <div class="home-card-top">
+        <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg></span>
+        <div><h2>Danh mục và kho hàng</h2><p>Tra cứu mã hàng, giá bán, thông tin đồ uống và số lượng hiện có.</p></div>
+      </div>
+      <div class="actions">
+        <a class="button secondary" th:href="@{/beverages}">Danh mục đồ uống</a>
+        <a class="button secondary" th:href="@{/combos}">Danh mục combo</a>
+        <a class="button secondary" th:href="@{/inventory}">Tồn kho và phiếu nhập</a>
+      </div>
+    </section>
+
+    <section class="panel home-card">
+      <div class="home-card-top">
+        <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <div><h2>Lịch sử đơn hàng</h2><p>Tra cứu giao dịch, xem ảnh chụp đơn giá lúc bán và thông tin đơn hủy.</p></div>
+      </div>
+      <div class="actions"><a class="button" th:href="@{/orders}">Tra cứu đơn hàng</a></div>
+    </section>
+
+    <section class="panel home-card" th:if="${manager}">
+      <div class="home-card-top">
+        <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5m5 5V7m5 9v-8"/></svg></span>
+        <div><h2>Doanh thu cửa hàng</h2><p>Xem số đơn hoàn tất và tổng doanh thu theo ngày hoặc tháng.</p></div>
+      </div>
+      <div class="actions"><a class="button" th:href="@{/statistics}">Thống kê doanh thu</a></div>
+    </section>
+
+    <section class="panel home-card" th:if="${manager}">
+      <div class="home-card-top">
+        <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 6"/></svg></span>
+        <div><h2>Tài khoản nhân viên</h2><p>Tạo tài khoản, cập nhật hồ sơ và quản lý trạng thái hoạt động.</p></div>
+      </div>
+      <div class="actions"><a class="button" th:href="@{/accounts}">Quản lý nhân viên</a></div>
+    </section>
+  </div>
+</main></body></html>

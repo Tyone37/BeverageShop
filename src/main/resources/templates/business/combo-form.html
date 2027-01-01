@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head(${editing ? 'Sửa combo' : 'Thêm combo'})}"></head>
+<body class="business-page" data-page="combo-form" th:attr="data-editing=${editing},data-item-id=${pageItemId}">
+<header th:replace="~{account/layout :: header}"></header><main>
+  <div class="page-title"><a th:href="@{/combos}">← Danh mục combo</a><h1 th:text="${editing ? 'Sửa combo' : 'Thêm combo'}"></h1><p class="muted">Một combo gồm ít nhất hai đơn vị đồ uống đang kinh doanh, có thể cùng loại.</p></div>
+  <div th:replace="~{business/fragments :: notice}"></div><p th:replace="~{business/fragments :: loading}"></p>
+  <form id="combo-form" class="panel form-panel" hidden><div class="form-grid">
+    <div><label for="code">Mã combo</label><input id="code" name="code" maxlength="30" th:readonly="${editing}" th:required="${!editing}" autocomplete="off"><p class="help">Không trùng mã đồ uống. Mã được giữ nguyên sau khi tạo.</p></div>
+    <div><label for="name">Tên combo</label><input id="name" name="name" maxlength="255" required></div>
+    <div><label for="price">Giá combo (VND)</label><input id="price" name="price" inputmode="decimal" aria-describedby="price-help" required><p class="help" id="price-help">Tự động tách hàng nghìn. Ví dụ 120.000 hoặc 120.000,50.</p></div>
+    <div><label for="active">Trạng thái kinh doanh</label><select id="active" name="active"><option value="true">Đang kinh doanh</option><option value="false">Ngừng kinh doanh</option></select></div>
+  </div><fieldset style="margin-top: 28px"><legend>Thành phần combo</legend><p class="help">Mỗi đồ uống chỉ chọn một lần; tăng số lượng nếu dùng nhiều đơn vị.</p><div id="component-rows" style="margin-top: 20px"></div><button type="button" id="add-component" class="secondary">Thêm thành phần</button><p id="component-summary" class="component-summary" aria-live="polite"></p><p id="no-beverages" class="alert error" hidden>Chưa có đồ uống đang kinh doanh. <a th:href="@{/beverages/new}">Thêm đồ uống</a> trước khi tạo combo.</p></fieldset>
+  <div class="form-actions"><button type="submit" id="save-combo">Lưu combo</button><a th:href="@{/combos}">Quay lại danh mục</a></div></form>
+  <noscript th:replace="~{business/fragments :: noscript}"></noscript>
+</main><script type="module" th:src="@{/js/combos.js}"></script></body></html>

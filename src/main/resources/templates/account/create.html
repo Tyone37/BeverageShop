@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Thêm nhân viên')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header>
+<main class="narrow"><a th:href="@{/accounts}">← Danh sách nhân viên</a><h1>Thêm nhân viên</h1>
+<form class="panel" th:action="@{/accounts}" th:object="${form}" method="post">
+  <div class="alert error" role="alert" th:if="${#fields.hasAnyErrors()}">Chưa lưu tài khoản. Vui lòng kiểm tra các trường bên dưới.<p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p></div>
+  <label for="username">Tên đăng nhập</label><input id="username" th:field="*{username}" minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}" autocomplete="off" required>
+  <small>3–50 chữ, số hoặc dấu . _ -; không thay đổi sau khi tạo.</small><p class="field-error" th:errors="*{username}"></p>
+  <label for="password">Mật khẩu ban đầu</label>
+  <div class="password-field">
+    <input id="password" name="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required>
+    <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện / ẩn mật khẩu"
+            onclick="(function(b){var i=b.previousElementSibling;var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',String(s));b.setAttribute('aria-label',s?'Ẩn mật khẩu':'Hiện mật khẩu');})(this)">
+      <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.9 8.5 2 12 2 12s3.5 8 10 8a9.8 9.8 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/><path d="m3 3 18 18"/></svg>
+    </button>
+  </div>
+  <small>8–64 ký tự. Nhập lại mật khẩu nếu biểu mẫu có lỗi.</small><p class="field-error" th:errors="*{password}"></p><p class="field-error" th:errors="*{passwordWithinByteLimit}"></p>
+  <div th:replace="~{account/layout :: profileFields}"></div>
+  <p class="muted">Tài khoản mới có vai trò Nhân viên bán hàng và được kích hoạt ngay.</p>
+  <div class="actions"><button type="submit">Tạo tài khoản</button><a th:href="@{/accounts}">Hủy</a></div>
+</form></main></body></html>

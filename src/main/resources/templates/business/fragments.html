@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="notice" id="page-notice" class="notice-slot" role="status" aria-live="polite" tabindex="-1" hidden></div>
+<p th:fragment="loading" id="page-loading" class="loading" role="status">Đang tải dữ liệu…</p>
+<noscript th:fragment="noscript"><p class="alert error">Vui lòng bật JavaScript để sử dụng các chức năng của cửa hàng.</p></noscript>
+<dialog th:fragment="statusDialog" id="status-dialog" class="business-dialog" aria-labelledby="status-title">
+  <h2 id="status-title">Đổi trạng thái kinh doanh</h2><p id="status-description"></p>
+  <div id="status-notice" class="notice-slot" role="alert" tabindex="-1" hidden></div>
+  <div class="actions"><button type="button" class="secondary" id="status-cancel">Quay lại</button><button type="button" id="status-confirm">Xác nhận</button></div>
+</dialog>
+</body></html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Danh mục đồ uống')}"></head>
+<body class="business-page" data-page="beverages" th:attr="data-manager=${shopUser.manager}">
+<header th:replace="~{account/layout :: header}"></header><main>
+  <div class="page-title"><a th:href="@{/}">← Trang chủ</a><div class="heading"><div><h1>Danh mục đồ uống</h1><p class="muted">Tra cứu mã hàng, thông tin và giá bán của từng đồ uống.</p></div><a th:if="${shopUser.manager}" class="button" th:href="@{/beverages/new}">Thêm đồ uống</a></div></div>
+  <div th:replace="~{business/fragments :: notice}"></div>
+  <form id="search-form" class="panel search-panel search-bar" role="search"><div class="search-field"><label for="search">Tìm theo tên hoặc mã</label><input id="search" name="q" type="search" placeholder="Ví dụ: Coca hoặc TEA-330" maxlength="100"></div><button type="submit">Tìm đồ uống</button><button type="button" class="secondary" id="reload">Tải lại</button></form>
+  <p th:replace="~{business/fragments :: loading}"></p>
+  <section class="panel data-panel" aria-label="Danh sách đồ uống"><div class="table-scroll"><table><thead><tr><th scope="col">Đồ uống / mã hàng</th><th scope="col">Loại / thương hiệu</th><th scope="col">Dung tích / quy cách</th><th scope="col" class="number">Giá bán (VND)</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody id="beverage-rows"></tbody></table></div><p class="table-footer muted" id="result-count" aria-live="polite"></p></section>
+  <dialog id="details-dialog" class="business-dialog" aria-labelledby="details-title"><div class="dialog-heading"><h2 id="details-title">Chi tiết đồ uống</h2><button type="button" class="secondary close-dialog" id="details-close">Đóng</button></div><div id="details-content"></div></dialog>
+  <dialog th:replace="~{business/fragments :: statusDialog}"></dialog>
+  <noscript th:replace="~{business/fragments :: noscript}"></noscript>
+</main><script type="module" th:src="@{/js/catalog.js}"></script></body></html>

@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Không thể xem đơn hàng')}"></head>
+<body><header th:replace="~{account/layout :: header}"></header><main class="narrow panel"><h1>Không thể xem đơn hàng</h1><p role="alert" th:text="${message}"></p><a th:href="@{/orders}">Về lịch sử đơn hàng</a></main></body></html>

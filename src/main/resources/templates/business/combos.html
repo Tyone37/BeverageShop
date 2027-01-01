@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{account/layout :: head('Combo đồ uống')}"></head>
+<body class="business-page" data-page="combos" th:attr="data-manager=${shopUser.manager}">
+<header th:replace="~{account/layout :: header}"></header><main>
+  <div class="page-title"><a th:href="@{/}">← Trang chủ</a><div class="heading"><div><h1>Combo đồ uống</h1><p class="muted">Giá bán riêng, tồn kho dùng chung với từng đồ uống thành phần.</p></div><a th:if="${shopUser.manager}" class="button" th:href="@{/combos/new}">Thêm combo</a></div></div>
+  <div th:replace="~{business/fragments :: notice}"></div>
+  <form id="search-form" class="panel search-panel search-bar" role="search"><div class="search-field"><label for="search">Tìm theo tên hoặc mã combo</label><input id="search" name="q" type="search" maxlength="100" placeholder="Ví dụ: Bộ giải khát"></div><button type="submit">Tìm combo</button><button type="button" class="secondary" id="reload">Tải lại</button></form>
+  <p th:replace="~{business/fragments :: loading}"></p>
+  <section class="panel data-panel" aria-label="Danh sách combo"><div class="table-scroll"><table><thead><tr><th scope="col">Combo / mã tra cứu</th><th scope="col">Đồ uống trong một combo</th><th scope="col" class="number">Giá bán (VND)</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody id="combo-rows"></tbody></table></div><p class="table-footer muted" id="result-count" aria-live="polite"></p></section>
+  <dialog th:replace="~{business/fragments :: statusDialog}"></dialog><noscript th:replace="~{business/fragments :: noscript}"></noscript>
+</main><script type="module" th:src="@{/js/combos.js}"></script></body></html>
